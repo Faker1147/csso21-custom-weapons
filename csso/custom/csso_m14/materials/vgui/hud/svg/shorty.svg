@@ -1,24 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="78" height="32" viewBox="0 0 78 32">
   <title>Shorty</title>
-  <g fill="#FFFFFF">
-    <!-- compact pistol grip / stock -->
-    <path d="M2.4 14.4 L14.8 12.5 L29.0 13.5 L30.4 20.0 L18.2 20.5 L15.4 29.0 L7.8 29.9 L10.0 22.0 L4.4 22.5 L1.6 28.5 L1.4 20.0 Z"/>
-    <!-- receiver and break-action hinge -->
-    <path d="M25.0 12.2 L40.0 12.2 L42.4 15.0 L42.4 19.7 L27.0 20.0 L25.0 18.0 Z"/>
-    <!-- upper and lower barrels with a slim gap -->
-    <rect x="40.2" y="9.8" width="30.8" height="4.0" rx="0.6"/>
-    <rect x="40.2" y="14.9" width="30.8" height="4.0" rx="0.6"/>
-    <!-- muzzle rim and barrel band -->
-    <rect x="68.8" y="8.8" width="4.2" height="5.8" rx="0.8"/>
-    <rect x="68.8" y="14.3" width="4.2" height="5.8" rx="0.8"/>
-    <rect x="52.0" y="9.2" width="2.2" height="10.3" rx="0.4"/>
-    <!-- short wooden fore-end below barrels -->
-    <path d="M36.0 19.0 L57.5 19.0 L56.0 22.2 L35.0 22.2 Z"/>
-    <!-- trigger guard and trigger -->
-    <path d="M29.6 20.2 L42.0 20.2 L42.0 21.2 L39.0 21.2 L37.2 24.9 L30.0 24.9 Z"/>
-    <path d="M33.0 20.9 L34.4 20.9 L35.0 23.8 L33.6 23.8 Z"/>
-    <!-- front bead sight -->
-    <path d="M63.3 7.6 L65.0 7.6 L65.6 9.6 L62.7 9.6 Z"/>
+  <g fill="#FFFFFF" transform="translate(0,-1.0) scale(1,1.05)">
+    <!-- raked wooden pistol grip with curved backstrap and flared butt -->
+    <path d="M11.4 17.2 L18.2 17.2 L17.6 20.6 L13.6 29.2 L5.8 29.8 C7.4 26.0 9.8 21.0 11.4 17.2 Z"/>
+    <!-- rounded boxlock receiver -->
+    <path d="M14.4 12.0 L34.0 12.0 L34.0 18.8 L14.4 18.8 Q12.2 15.4 14.4 12.0 Z"/>
+    <!-- top lever and curved hammer spur -->
+    <rect x="15.2" y="10.9" width="8.4" height="1.7" rx="0.85"/>
+    <path d="M10.8 12.6 L11.4 9.9 Q11.5 9.2 12.4 9.3 L15.0 9.7 Q15.7 9.8 15.5 10.6 L15.2 12.6 Z"/>
+    <!-- stacked upper and lower barrels with a slim gap -->
+    <rect x="32.6" y="11.0" width="38.6" height="4.0" rx="1.3"/>
+    <rect x="32.6" y="15.6" width="38.6" height="4.0" rx="1.3"/>
+    <!-- top rib, front bead and barrel band -->
+    <rect x="32.6" y="10.1" width="32.0" height="1.2" rx="0.5"/>
+    <circle cx="63.0" cy="9.2" r="1.0"/>
+    <rect x="63.6" y="10.4" width="1.9" height="9.8" rx="0.5"/>
+    <!-- slim wooden fore-end under the barrels -->
+    <path d="M35.2 19.2 L57.4 19.2 L58.6 21.6 Q58.9 22.8 57.4 22.9 L37.2 22.9 Q35.2 22.9 35.2 21.4 Z"/>
+    <!-- trigger guard (ring) and trigger -->
+    <path fill-rule="evenodd" d="M22.6 18.4 L31.6 18.4 L31.6 21.0 Q31.6 24.4 28.4 24.4 L24.6 24.4 Q22.6 24.4 22.6 22.4 Z M24.0 19.8 L30.2 19.8 L30.2 21.2 Q30.2 23.1 28.2 23.1 L24.8 23.1 Q24.0 23.1 24.0 22.2 Z"/>
+    <path d="M26.0 19.0 L27.8 19.0 L27.1 22.7 L25.6 22.7 Z"/>
   </g>
 </svg>
