@@ -46,6 +46,9 @@ csso/custom/csso_m14/
 │   ├── shorty.svg
 │   ├── minigun.svg
 │   └── rpg.svg
+├── materials/models/weapons/rpg_rocket/   # RPG 独立火箭弹模型的材质（来自 HL2）
+│   ├── missile side.vmt
+│   └── missile side.vtf
 ├── README.txt                   # 包内速查说明
 ├── README_Shorty.txt            # 双发短喷安装说明
 ├── VALVE_weapon_m14_snapshot.txt   # CS2 weapons.vdata 中 M14 原始块摘录
@@ -55,35 +58,43 @@ csso/custom/csso_m14/
 ├── 数据来源与字段对照_MINIGUN.md     # MINIGUN 设计依据与字段对照
 └── 数据来源与字段对照_RPG.md         # RPG-7 设计依据与字段对照
 
-sourcemod/                            # 可选：SourceMod 插件（RPG 直线无反弹弹道）
+sourcemod/                            # 可选：SourceMod 插件（RPG 独立火箭弹）
 ├── csso_rpg_straight.sp              # SourcePawn 源码
 ├── csso_rpg_straight.smx             # 编译产物（SourceMod 1.13）
-└── csso_rpg_straight.cfg             # 默认配置（放到 csso/cfg/sourcemod/）
+├── csso_rpg_straight.cfg             # 默认配置（放到 csso/cfg/sourcemod/）
+├── configs/csso_rpg_rocket.cfg       # ROCKET_MODEL 开关与模型路径
+└── data/rpg_rocket/                  # HL2 火箭弹模型（w_missile_closed.*）
 ```
 
-## SourceMod 插件：RPG 直线无反弹弹道（可选）
+## SourceMod 插件：RPG 独立火箭弹（可选）
 
-脚本层改不了手榴弹的物理（重力、弹跳、引信），所以另配了一个 SourceMod 插件 `csso_rpg_straight`，把 RPG-7 发射的 HE 手榴弹改成火箭弹式弹道：
+脚本层改不了手榴弹的物理（重力、弹跳、引信），所以另配了一个 SourceMod 插件 `csso_rpg_straight`。从 2.0.0 起，RPG-7 发射的不再是 HE 手榴弹，而是一枚**独立的火箭弹实体**：
 
-- 监听 `grenade_thrown` 事件，只处理 `weapon_rpg` 投出的 `hegrenade_projectile`（普通 HE 手榴弹不受影响）。
-- 下一帧把弹丸移到玩家眼前并沿视线方向以 `sm_rpg_straight_speed`（默认 2500 单位/秒）射出，`SetEntityGravity(0)` 去重力，每 0.05 秒重写一次速度，保证**全程匀速直线**。
-- 引信延长到 `sm_rpg_straight_fuse`（默认 8 秒），不会半空提前爆炸。
-- `SDKHook_StartTouch` 监听首次碰撞：碰到世界 / 玩家 / 实体立即停在命中点并引爆，**不反弹**；爆炸仍按 `weapon_rpg.txt` 的 `Damage 300`、`Range 1024` 结算真实范围伤害。
+- 用 `info_target` 实体承载 **半条命 2 的火箭弹模型** `models/weapons/w_missile_closed.mdl`（随包带 `w_missile_closed.vvd / .dx90.vtx / .phy` 与材质 `materials/models/weapons/rpg_rocket/`），模型长轴沿 +Y、弹头朝 +Y，由插件按飞行方向自动对准。
+- 监听 `grenade_thrown`：识别到 `weapon_rpg` 开火后，**移除原版抛出的 HE 手榴弹**，在玩家眼前生成火箭弹，并消耗掉发射筒（一次性发射器，打一发后需要重新购买）。
+- 每帧沿视线方向以 `sm_rpg_straight_speed`（默认 2500 单位/秒）直线步进，**无重力、无反弹**；超过 `sm_rpg_straight_fuse`（默认 8 秒）未命中则自爆。
+- 每帧用射线扫描本帧的飞行线段，命中世界 / 玩家 / 实体即在该点引爆；爆炸是独立的 `env_explosion`，半径 `sm_rpg_straight_radius`（默认 1024）、伤害 `sm_rpg_straight_damage`（默认 300），**与手雷的 WeaponData 无关**。
+- `addons/sourcemod/configs/csso_rpg_rocket.cfg` 里 `ROCKET_MODEL 1` 为默认的独立火箭弹；改成 `0` 则退回旧行为：不生成模型、使用手雷实体并把它改成直线弹道。
 
 安装（需要游戏目录已装好 SourceMod，即 `csso/addons/` 下有 `metamod` 与 `sourcemod`）：
 
-1. 把 `sourcemod/csso_rpg_straight.smx` 复制到 `csso/addons/sourcemod/plugins/`。
-2. 把 `sourcemod/csso_rpg_straight.sp` 复制到 `csso/addons/sourcemod/scripting/`（想自己改代码时用）。
-3. 把 `sourcemod/csso_rpg_straight.cfg` 复制到 `csso/cfg/sourcemod/`（不复制也行，首次加载会自动生成默认配置）。
-4. 进游戏后在控制台 `sm plugins list` 应能看到 `CSSO RPG Straight Rocket`。
+1. `sourcemod/csso_rpg_straight.smx` → `csso/addons/sourcemod/plugins/`
+2. `sourcemod/csso_rpg_straight.sp` → `csso/addons/sourcemod/scripting/`（想自己改代码时用）
+3. `sourcemod/csso_rpg_straight.cfg` → `csso/cfg/sourcemod/`（不复制也行，首次加载会自动生成默认配置）
+4. `sourcemod/configs/csso_rpg_rocket.cfg` → `csso/addons/sourcemod/configs/`
+5. `sourcemod/data/rpg_rocket/` → `csso/addons/sourcemod/data/rpg_rocket/`
+6. 材质目录 `csso/custom/csso_m14/materials/models/weapons/rpg_rocket/` 随扩展包一起安装即可（模型通过 `csso/custom/csso_m14/` 的搜索路径读取）
+7. 进游戏后在控制台 `sm plugins list` 应能看到 `CSSO RPG Straight Rocket`。
 
 | ConVar | 默认值 | 说明 |
 | --- | --- | --- |
-| `sm_rpg_straight_enabled` | `1` | 总开关，0 = 恢复原版手雷抛物线 / 弹跳 |
-| `sm_rpg_straight_speed` | `2500.0` | 直线飞行速度（单位/秒） |
-| `sm_rpg_straight_fuse` | `8.0` | 未命中时自爆时间（秒），0 = 原版约 1.5 秒引信 |
-| `sm_rpg_straight_impact` | `1` | 1 = 首次碰撞即引爆（不反弹），0 = 保留弹跳 |
-| `sm_rpg_straight_debug` | `0` | 1 = 服务器控制台打印发射 / 命中日志 |
+| `sm_rpg_straight_enabled` | `1` | 总开关，0 = 完全恢复原版 HE 手榴弹 / 抛物线 |
+| `sm_rpg_straight_speed` | `2500.0` | 火箭弹直线飞行速度（单位/秒） |
+| `sm_rpg_straight_fuse` | `8.0` | 未命中时自爆时间（秒），0 = 1.5 秒 |
+| `sm_rpg_straight_radius` | `1024.0` | 火箭弹爆炸半径（独立于手雷，约 26 m） |
+| `sm_rpg_straight_damage` | `300.0` | 火箭弹爆炸中心伤害（独立于手雷） |
+| `sm_rpg_straight_impact` | `1` | 1 = 首次碰撞即引爆（不反弹），0 = 直接穿过障碍 |
+| `sm_rpg_straight_debug` | `0` | 1 = 服务器控制台打印发射 / 命中 / 爆炸日志 |
 
 ## 文档
 
@@ -96,7 +107,7 @@ sourcemod/                            # 可选：SourceMod 插件（RPG 直线�
 
 - **模型与音效均为占位**：CSSO 2.1 本体没有这四把武器的专用资源，分别复用 SG553、SAWED-OFF、M249、AWP 的模型 / 动作 / 枪声 / 特效；替换成真实模型时只需改对应 `weapon_*.txt` 里的 `viewmodel` / `playermodel` / `PaintableMaterials` 等字段。
 - **MINIGUN 的转管预热无法复现**：CSSO 2.1 的 `WeaponData` 没有预热 / 起转字段和对应动画状态，目前只能用「首发散布比 Negev 更松 + 连射膨胀更大」做近似。
-- **RPG-7 的发射机制**：基类为 `weapon_hegrenade`，开火发射真实 HE 手榴弹（有真爆炸与范围伤害），但引信固定（约 1.5 s，脚本无引信字段）、受重力下坠，且 HE 弹药池上限为 1，**每次购买只能投出 1 枚**，投出后武器消耗需重新购买。第一人称 AWP 占位模型没有拔栓 / 投掷动作，持枪时动作会静止。
+- **RPG-7 的发射机制**：脚本层仍是 `weapon_hegrenade` 基类（不装插件时开火 = 原版 HE 手榴弹）；装了 `csso_rpg_straight` 插件后，开火改为发射独立火箭弹实体（HL2 模型）、直线无反弹、命中即爆，爆炸半径 1024、伤害 300，且每次开火消耗发射筒（每次购买打 1 发）。第一人称 AWP 占位模型没有拔栓 / 投掷动作，持枪时动作会静止。
 - 自定义武器依赖 CSSO 2.1 的 `custom/` 挂载机制与自定义 manifest 支持，原版 CS:S 不适用。
 - 本地化覆盖了 `csso_english / schinese / russian` 三个文件，升级 CSSO 本体后如果官方改了这些文件，需要重新合并令牌。
 
@@ -105,12 +116,13 @@ sourcemod/                            # 可选：SourceMod 插件（RPG 直线�
 - M14：[SteamTracking/GameTracking-CS2](https://github.com/SteamTracking/GameTracking-CS2) `game/csgo/pak01_dir/scripts/weapons.vdata`（commit `10f3693c`，2026-09-23 快照）。
 - Shorty：[valorant-api.com/v1/weapons](https://valorant-api.com/v1/weapons)（2026-12-24 获取）及 VALORANT Wiki 储备弹药数据。
 - MINIGUN：CSOL「终结者 M134」公开资料（200 发、约 1.1 秒预热、无甲头 148 / 胸 37、满甲胸 27、圆形散布、后坐极小、机动性差），其余按 CSSO 2.1 重机枪基线。
-- RPG-7：Call of Duty Wiki「RPG-7」页 MWII（2022）条目（Launcher、单发、1 发火箭弹、解锁等级 32、代号 `la_rpapa7`）；爆炸伤害 / 半径 / 护甲系数取 CSSO 2.1 原版 HE 手榴弹模型，投掷初速 / 移速 / 价格等标注为占位。
+- RPG-7：Call of Duty Wiki「RPG-7」页 MWII（2022）条目（Launcher、单发、1 发火箭弹、解锁等级 32、代号 `la_rpapa7`）；爆炸伤害 / 半径 / 护甲系数与独立火箭弹模型取自 Half-Life 2（`models/weapons/w_missile_closed.mdl` 及 `materials/models/weapons/stinger_missile/missile side.vtf`），投掷初速 / 移速 / 价格等标注为占位。
 
 本仓库只包含武器脚本、本地化文本、自绘 SVG 图标与文档；Counter-Strike、CSSO、VALORANT、CSOL 等名称与游戏素材版权归各自权利人所有，仅供学习与个人联机使用。
 
 ## 更新记录
 
+- 2026-12-24：`csso_rpg_straight` 升级到 2.0.0——RPG-7 改为发射**独立的 HL2 火箭弹实体**（`info_target` + `models/weapons/w_missile_closed.mdl`，材质 `materials/models/weapons/rpg_rocket/`），不再依赖 HE 手榴弹的飞行 / 引信 / 弹跳 / 爆炸数据；爆炸改用独立的 `env_explosion`（半径 1024、伤害 300），移除原版抛出的 HE 手榴弹并消耗发射筒；新增 `sm_rpg_straight_radius` / `sm_rpg_straight_damage` 与 `configs/csso_rpg_rocket.cfg`（`ROCKET_MODEL` 开关）。
 - 2026-12-24：新增 SourceMod 插件 `csso_rpg_straight`（`sourcemod/`）：RPG-7 发射的 HE 手榴弹改为无重力、无反弹的直线弹道，首次碰撞即引爆，速度 / 引信 / 开关均可通过 ConVar 调整。
 - 2026-12-24：加强 RPG-7 爆炸：`Damage` 160 → 300、`Range`（爆炸半径）350 → 1024 单位（约 26 m，原版 HE 手榴弹的约 3 倍）；同步更新 `weapon_rpg.txt` 注释、`README.txt`、仓库 README 与 `数据来源与字段对照_RPG.md`。
 - 2026-12-24：RPG-7 改为发射**真实 HE 手榴弹**：`weapon_manifest.txt` 中 `weapon_rpg` 的基类由 `weapon_cs_base` 改为 `weapon_hegrenade`，`weapon_rpg.txt` 重写为手雷类脚本（`WeaponType "Grenade"`、`AMMO_TYPE_HEGRENADE`、`ThrowVelocity 2200`、`Damage 160`、`Range 350`、`ITEM_FLAG_EXHAUSTIBLE`，`playermodel` 改用 `w_eq_hegrenade.mdl`，音效改用原版手榴弹投掷 / 弹跳 / 爆炸），价格下调为 $3000；三语购买描述与 `数据来源与字段对照_RPG.md`、README 同步更新。现为单发消耗：每次购买 1 枚手榴弹。

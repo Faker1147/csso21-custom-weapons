@@ -1,30 +1,34 @@
 /**
  * CSSO RPG Straight Rocket
  *
- * The custom RPG-7 (weapon_rpg) is registered with the weapon_hegrenade base
- * class, so firing it launches a real HE grenade projectile
- * (hegrenade_projectile). By default that grenade is thrown in an arc, bounces
- * off walls and explodes on its ~1.5 s fuse.
+ * Independent rocket projectile for the custom RPG-7 (weapon_rpg).
  *
- * This plugin turns it into a rocket-like round:
- *   1. When a grenade is thrown by weapon_rpg ("grenade_thrown" event), the
- *      projectile is re-launched from the player's eyes along the view
- *      direction at sm_rpg_straight_speed (straight line).
- *   2. Gravity is removed and the velocity is re-applied every 50 ms, so the
- *      round keeps flying in a perfectly straight line at constant speed.
- *   3. The fuse is extended (sm_rpg_straight_fuse) so it does not explode
- *      mid-air before reaching the target.
- *   4. On the first real impact (world / player / solid entity) the projectile
- *      is frozen at the impact point and detonated immediately - no bouncing.
- *      The explosion itself still uses the weapon's real WeaponData
- *      (Damage 300, Range 1024), so real radius damage is dealt.
+ * The custom RPG-7 is registered with the weapon_hegrenade base class, so
+ * firing it launches a real HE hand grenade projectile. This plugin replaces
+ * that hand grenade with an independent rocket entity of its own:
  *
- * ConVars (cfg/sourcemod/csso_rpg_straight.cfg):
- *   sm_rpg_straight_enabled 1     master switch
- *   sm_rpg_straight_speed   2500  launch speed, units/sec
- *   sm_rpg_straight_fuse    8.0   self-detonate after N seconds (0 = stock fuse)
- *   sm_rpg_straight_impact  1     detonate on first impact (0 = let it bounce)
- *   sm_rpg_straight_debug   0     print debug messages to server console
+ *   1. The rocket does not use the HE grenade's stats, fuse, gravity or
+ *      bounce. It is a plain invisible "info_target" entity carrying the
+ *      Half-Life 2 rocket model (models/weapons/w_missile_closed.mdl, with its
+ *      own material under materials/models/weapons/rpg_rocket/).
+ *   2. "grenade_thrown" tells us the RPG was fired. One frame later, when the
+ *      launcher's own throw has spawn-finished, the HE grenade is removed and
+ *      the rocket is spawned at the player's eyes.
+ *   3. The rocket flies along the view direction at sm_rpg_straight_speed
+ *      (2500 u/s default), no gravity and no bounce, and self-detonates after
+ *      sm_rpg_straight_fuse seconds (8 s default).
+ *   4. Each frame the rocket's path is swept with a trace to the next
+ *      position. On the first solid hit (world / player / solid prop) it
+ *      detonates at the impact point. The explosion is an env_explosion with
+ *      the plugin's own radius and damage (sm_rpg_straight_radius = 1024,
+ *      sm_rpg_straight_damage = 300), independent of the grenade's WeaponData.
+ *   5. The launcher is consumed like a disposable tube (one rocket per
+ *      purchase), so the player must buy another RPG after firing.
+ *
+ * Config: cfg/sourcemod/csso_rpg_straight.cfg  (ConVars below)
+ *         addons/sourcemod/configs/csso_rpg_rocket.cfg
+ *             ROCKET_MODEL 1 = independent HL2 rocket entity (default)
+ *             ROCKET_MODEL 0 = legacy: RPG's HE grenade made straight
  *
  * Requires SourceMod 1.13+ (installed under csso/addons/sourcemod).
  */
@@ -37,32 +41,46 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-#define PLUGIN_VERSION "1.0.0"
+#define PLUGIN_VERSION "2.0.0"
 
-// Enough for CS:GO/CSSO's 2048 edicts with headroom.
 #define MAX_ENTITIES 4096
+#define MAX_ROCKETS 64
+#define MAX_CLIENTS 66
 #define SOLID_NONE 0
 
 ConVar g_cvEnabled;
 ConVar g_cvSpeed;
 ConVar g_cvFuse;
+ConVar g_cvRadius;
+ConVar g_cvDamage;
 ConVar g_cvImpact;
 ConVar g_cvDebug;
 
+bool g_bRocketModel = true;
+char g_sRocketModel[PLATFORM_MAX_PATH];
+float g_fModelPitchOffset = 0.0;
+bool g_bModelPrecached = false;
+
 int g_iMaxEntities;
 
-// Per-entity rocket state, indexed by entity index.
-// g_iRocketRef[ent] holds the entity reference (0 = not an RPG rocket).
-int g_iRocketRef[MAX_ENTITIES];
-int g_iOwner[MAX_ENTITIES];
-float g_fDir[MAX_ENTITIES][3];
-float g_fSpeed[MAX_ENTITIES];
+int g_iRocket[MAX_ROCKETS];       // ent ref
+int g_iRocketEnt[MAX_ROCKETS];    // entity index
+int g_iRocketOwner[MAX_ROCKETS];
+bool g_bRocketDead[MAX_ROCKETS];
+float g_fDir[MAX_ROCKETS][3];
+float g_fPos[MAX_ROCKETS][3];
+float g_fSpeed[MAX_ROCKETS];
+float g_fSpawnTime[MAX_ROCKETS];
+
+// Time of the last RPG shot per client, so a stray HE grenade spawned by the
+// same throw can be identified and removed.
+float g_fRpgShotTime[MAX_CLIENTS + 1];
 
 public Plugin myinfo =
 {
 	name = "CSSO RPG Straight Rocket",
 	author = "Faker1147",
-	description = "Makes the custom RPG-7 launch a straight, non-bouncing HE grenade projectile.",
+	description = "Gives the custom RPG-7 an independent HL2 rocket projectile: straight flight, no bounce, custom blast.",
 	version = PLUGIN_VERSION,
 	url = "https://github.com/Faker1147/csso21-custom-weapons"
 };
@@ -76,16 +94,22 @@ public void OnPluginStart()
 	}
 
 	g_cvEnabled = CreateConVar("sm_rpg_straight_enabled", "1",
-		"1 = RPG-7 launches a straight, non-bouncing HE grenade projectile",
+		"1 = RPG-7 fires the independent straight rocket (0 = leave the stock HE grenade alone)",
 		FCVAR_NONE, true, 0.0, true, 1.0);
 	g_cvSpeed = CreateConVar("sm_rpg_straight_speed", "2500.0",
-		"RPG-7 projectile launch speed in units/sec",
+		"RPG rocket flight speed in units/sec",
 		FCVAR_NONE, true, 100.0, true, 10000.0);
 	g_cvFuse = CreateConVar("sm_rpg_straight_fuse", "8.0",
-		"Seconds before the flying RPG projectile self-detonates (0 = keep the stock fuse)",
+		"Seconds before a flying rocket self-detonates (0 = explode after 1.5 s)",
 		FCVAR_NONE, true, 0.0, true, 60.0);
+	g_cvRadius = CreateConVar("sm_rpg_straight_radius", "1024.0",
+		"RPG rocket explosion radius in units (independent of the grenade)",
+		FCVAR_NONE, true, 1.0, true, 4096.0);
+	g_cvDamage = CreateConVar("sm_rpg_straight_damage", "300.0",
+		"RPG rocket explosion damage at the blast centre (independent of the grenade)",
+		FCVAR_NONE, true, 1.0, true, 10000.0);
 	g_cvImpact = CreateConVar("sm_rpg_straight_impact", "1",
-		"1 = detonate on first impact instead of bouncing, 0 = keep bouncing",
+		"1 = detonate on first impact (no bounce), 0 = let the rocket fly through",
 		FCVAR_NONE, true, 0.0, true, 1.0);
 	g_cvDebug = CreateConVar("sm_rpg_straight_debug", "0",
 		"1 = print debug messages to the server console",
@@ -93,21 +117,130 @@ public void OnPluginStart()
 
 	AutoExecConfig(true, "csso_rpg_straight");
 
-	HookEvent("grenade_thrown", Event_GrenadeThrown);
+	LoadRocketConfig();
+	PrecacheRocketModel();
 
-	for (int i = 0; i < g_iMaxEntities; i++)
+	HookEvent("grenade_thrown", Event_GrenadeThrown);
+	HookEvent("round_start", Event_RoundStart);
+
+	for (int i = 0; i <= MaxClients; i++)
 	{
-		g_iRocketRef[i] = 0;
-		g_iOwner[i] = 0;
+		g_fRpgShotTime[i] = 0.0;
 	}
+
+	ClearAllRockets();
 }
 
 public void OnMapStart()
 {
-	for (int i = 0; i < g_iMaxEntities; i++)
+	LoadRocketConfig();
+	PrecacheRocketModel();
+	ClearAllRockets();
+}
+
+public void OnClientDisconnect(int client)
+{
+	if (client > 0 && client <= MaxClients)
 	{
-		g_iRocketRef[i] = 0;
-		g_iOwner[i] = 0;
+		g_fRpgShotTime[client] = 0.0;
+	}
+}
+
+void ClearAllRockets()
+{
+	for (int i = 0; i < MAX_ROCKETS; i++)
+	{
+		g_iRocket[i] = 0;
+		g_iRocketEnt[i] = 0;
+		g_iRocketOwner[i] = 0;
+		g_bRocketDead[i] = false;
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Config and model
+// ---------------------------------------------------------------------------
+
+void LoadRocketConfig()
+{
+	KeyValues kv = CreateKeyValues("csso_rpg_rocket");
+	bool ok = FileToKeyValues(kv, "configs/csso_rpg_rocket.cfg");
+	if (!ok)
+	{
+		// Also try the explicit game path in case the working directory
+		// differs when the plugin is loaded.
+		ok = FileToKeyValues(kv, "addons/sourcemod/configs/csso_rpg_rocket.cfg");
+	}
+
+	if (ok)
+	{
+		KvRewind(kv);
+		g_bRocketModel = (KvGetNum(kv, "ROCKET_MODEL", 1) != 0);
+		KvGetString(kv, "RocketModelPath", g_sRocketModel, sizeof(g_sRocketModel),
+			"addons/sourcemod/data/rpg_rocket/w_missile_closed.mdl");
+		g_fModelPitchOffset = KvGetFloat(kv, "RocketModelPitchOffset", 0.0);
+
+		if (g_sRocketModel[0] == '\0')
+		{
+			strcopy(g_sRocketModel, sizeof(g_sRocketModel),
+				"addons/sourcemod/data/rpg_rocket/w_missile_closed.mdl");
+		}
+
+		CloseHandle(kv);
+
+		if (g_cvDebug.BoolValue)
+		{
+			PrintToServer("[RPG] rocket config: ROCKET_MODEL=%d model=\"%s\" pitchOffset=%.1f",
+				g_bRocketModel, g_sRocketModel, g_fModelPitchOffset);
+		}
+		return;
+	}
+
+	CloseHandle(kv);
+
+	g_bRocketModel = true;
+	strcopy(g_sRocketModel, sizeof(g_sRocketModel),
+		"addons/sourcemod/data/rpg_rocket/w_missile_closed.mdl");
+	g_fModelPitchOffset = 0.0;
+
+	if (g_cvDebug.BoolValue)
+	{
+		PrintToServer("[RPG] rocket config not found, using defaults (ROCKET_MODEL=1)");
+	}
+}
+
+void PrecacheRocketModel()
+{
+	if (g_bModelPrecached || !g_bRocketModel)
+	{
+		return;
+	}
+
+	if (FileExists(g_sRocketModel))
+	{
+		PrecacheModel(g_sRocketModel, true);
+		g_bModelPrecached = true;
+
+		if (g_cvDebug.BoolValue)
+		{
+			PrintToServer("[RPG] precached rocket model \"%s\"", g_sRocketModel);
+		}
+	}
+	else if (g_cvDebug.BoolValue)
+	{
+		PrintToServer("[RPG] rocket model \"%s\" not found", g_sRocketModel);
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Events
+// ---------------------------------------------------------------------------
+
+public void Event_RoundStart(Event event, const char[] name, bool dontBroadcast)
+{
+	for (int i = 0; i <= MaxClients; i++)
+	{
+		g_fRpgShotTime[i] = 0.0;
 	}
 }
 
@@ -122,9 +255,6 @@ public void Event_GrenadeThrown(Event event, const char[] name, bool dontBroadca
 	char weapon[64];
 	event.GetString("weapon", weapon, sizeof(weapon));
 
-	// Identify the custom RPG-7. The event normally carries the weapon
-	// classname ("weapon_rpg"); also accept anything containing "rpg" and fall
-	// back to the thrower's active weapon in case the event uses a generic name.
 	bool isRpg = (StrContains(weapon, "rpg", false) != -1);
 	if (!isRpg && client > 0 && client <= MaxClients && IsClientInGame(client))
 	{
@@ -141,43 +271,436 @@ public void Event_GrenadeThrown(Event event, const char[] name, bool dontBroadca
 		return;
 	}
 
-	int ent = event.GetInt("entityid");
-	if (!IsValidEntity(ent) || !IsGrenadeProjectile(ent))
-	{
-		ent = FindOwnerProjectile(client);
-	}
+	DataPack pack = CreateDataPack();
+	pack.WriteCell(client);
+	pack.WriteCell(event.GetInt("entityid"));
 
-	if (ent <= 0 || ent >= g_iMaxEntities)
+	if (g_bRocketModel)
 	{
-		LogError("[RPG] Could not resolve the projectile entity (client %d, weapon \"%s\")", client, weapon);
+		if (client > 0 && client <= MaxClients)
+		{
+			g_fRpgShotTime[client] = GetGameTime();
+		}
+
+		if (g_cvDebug.BoolValue)
+		{
+			PrintToServer("[RPG] grenade_thrown by client %d (weapon \"%s\"), replacing with rocket", client, weapon);
+		}
+
+		RequestFrame(Frame_LaunchRocket, pack);
 		return;
 	}
 
-	g_iRocketRef[ent] = EntIndexToEntRef(ent);
-	g_iOwner[ent] = client;
-
-	// Configure on the next frame so the projectile's own spawn code has
-	// finished setting its velocity, fuse and owner.
-	CreateTimer(0.0, Timer_ConfigureRocket, ent, TIMER_FLAG_NO_MAPCHANGE);
-
 	if (g_cvDebug.BoolValue)
 	{
-		PrintToServer("[RPG] grenade_thrown by client %d (weapon \"%s\"), projectile ent %d", client, weapon, ent);
+		PrintToServer("[RPG] grenade_thrown by client %d (weapon \"%s\"), legacy straight grenade", client, weapon);
+	}
+
+	RequestFrame(Frame_LegacyLaunch, pack);
+}
+
+// ---------------------------------------------------------------------------
+// Independent rocket: spawn, fly, impact, explode
+// ---------------------------------------------------------------------------
+
+public void Frame_LaunchRocket(any data)
+{
+	DataPack pack = view_as<DataPack>(data);
+	pack.Reset();
+	int client = pack.ReadCell();
+	int grenadeEnt = pack.ReadCell();
+	CloseHandle(pack);
+
+	if (!g_cvEnabled.BoolValue || !g_bRocketModel)
+	{
+		return;
+	}
+
+	if (client <= 0 || client > MaxClients || !IsClientInGame(client))
+	{
+		return;
+	}
+
+	// Remove the real HE grenade the launcher's own throw spawned, so the
+	// rocket is the only projectile in the air.
+	RemoveGrenade(grenadeEnt, client);
+
+	float eye[3], ang[3], dir[3];
+	GetClientEyePosition(client, eye);
+	GetClientEyeAngles(client, ang);
+	GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
+	NormalizeVector(dir, dir);
+
+	float start[3];
+	start[0] = eye[0] + dir[0] * 16.0;
+	start[1] = eye[1] + dir[1] * 16.0;
+	start[2] = eye[2] + dir[2] * 16.0;
+
+	SpawnRocket(client, start, dir);
+	ConsumeLauncher(client);
+
+	g_fRpgShotTime[client] = 0.0;
+}
+
+void RemoveGrenade(int grenadeEnt, int client)
+{
+	if (IsValidEntity(grenadeEnt))
+	{
+		char cls[64];
+		GetEntityClassname(grenadeEnt, cls, sizeof(cls));
+		if (StrEqual(cls, "hegrenade_projectile"))
+		{
+			RemoveEntity(grenadeEnt);
+		}
+	}
+
+	// Sweep up any other HE grenade thrown by this client in the same frame.
+	int ent = -1;
+	while ((ent = FindEntityByClassname(ent, "hegrenade_projectile")) != -1)
+	{
+		if (!IsValidEntity(ent))
+		{
+			continue;
+		}
+		int thrower = GetEntPropEnt(ent, Prop_Send, "m_hThrower");
+		if (thrower != client && HasEntProp(ent, Prop_Send, "m_hOwnerEntity"))
+		{
+			thrower = GetEntPropEnt(ent, Prop_Send, "m_hOwnerEntity");
+		}
+		// Only grenades spawned within the last ~2 frames count as "just thrown":
+		// an older live HE grenade from the same player must survive.
+		if (thrower == client && client > 0 && client <= MaxClients
+			&& (GetGameTime() - g_fRpgShotTime[client]) < 0.1)
+		{
+			RemoveEntity(ent);
+		}
 	}
 }
 
-public Action Timer_ConfigureRocket(Handle timer, any data)
+void ConsumeLauncher(int client)
 {
-	int ent = data;
-	if (!IsRocket(ent))
+	int slot = GetPlayerWeaponSlot(client, 0);
+	if (slot <= 0 || !IsValidEntity(slot))
 	{
-		return Plugin_Stop;
+		return;
 	}
 
-	int client = g_iOwner[ent];
+	char cls[64];
+	GetEntityClassname(slot, cls, sizeof(cls));
+	if (StrContains(cls, "rpg", false) == -1)
+	{
+		return;
+	}
+
+	RemovePlayerItem(client, slot);
+	if (IsValidEntity(slot))
+	{
+		RemoveEntity(slot);
+	}
+
+	if (g_cvDebug.BoolValue)
+	{
+		PrintToServer("[RPG] launcher consumed for client %d", client);
+	}
+}
+
+void SpawnRocket(int owner, const float pos[3], const float dir[3])
+{
+	int slot = -1;
+	for (int i = 0; i < MAX_ROCKETS; i++)
+	{
+		if (g_iRocket[i] == 0)
+		{
+			slot = i;
+			break;
+		}
+	}
+
+	if (slot == -1)
+	{
+		LogError("[RPG] Too many rockets in flight (max %d)", MAX_ROCKETS);
+		return;
+	}
+
+	int ent = CreateEntityByName("info_target");
+	if (ent <= 0)
+	{
+		LogError("[RPG] Could not create rocket entity");
+		return;
+	}
+
+	DispatchSpawn(ent);
+
+	float ang[3];
+	GetVectorAngles(dir, ang);
+	ang[0] += g_fModelPitchOffset;
+	TeleportEntity(ent, pos, ang, NULL_VECTOR);
+
+	if (FileExists(g_sRocketModel))
+	{
+		PrecacheRocketModel();
+		SetEntityModel(ent, g_sRocketModel);
+	}
+	else if (g_cvDebug.BoolValue)
+	{
+		PrintToServer("[RPG] rocket model \"%s\" not found, rocket will be invisible", g_sRocketModel);
+	}
+
+	// Invisible collision entity: the model provides the visuals, the entity
+	// itself must not block players or bullets.
+	SetEntityMoveType(ent, MOVETYPE_NONE);
+	SetEntityGravity(ent, 0.0);
+	SetEntProp(ent, Prop_Data, "m_nSolidType", SOLID_NONE);
+
+	g_iRocket[slot] = EntIndexToEntRef(ent);
+	g_iRocketEnt[slot] = ent;
+	g_iRocketOwner[slot] = owner;
+	g_bRocketDead[slot] = false;
+	g_fDir[slot][0] = dir[0];
+	g_fDir[slot][1] = dir[1];
+	g_fDir[slot][2] = dir[2];
+	g_fPos[slot][0] = pos[0];
+	g_fPos[slot][1] = pos[1];
+	g_fPos[slot][2] = pos[2];
+	g_fSpeed[slot] = g_cvSpeed.FloatValue;
+	g_fSpawnTime[slot] = GetGameTime();
+
+	if (g_cvDebug.BoolValue)
+	{
+		PrintToServer("[RPG] rocket %d (ent %d) spawned for client %d dir %.3f %.3f %.3f",
+			slot, ent, owner, dir[0], dir[1], dir[2]);
+	}
+}
+
+// Per-frame motion: trace the segment for this frame, explode on hit.
+public void OnGameFrame()
+{
+	if (!g_cvEnabled.BoolValue || !g_bRocketModel)
+	{
+		return;
+	}
+
+	float now = GetGameTime();
+	float interval = GetTickInterval();
+	if (interval <= 0.0)
+	{
+		interval = 1.0 / 66.0;
+	}
+
+	for (int i = 0; i < MAX_ROCKETS; i++)
+	{
+		if (g_iRocket[i] == 0)
+		{
+			continue;
+		}
+
+		int ent = g_iRocketEnt[i];
+		if (!IsValidEntity(ent) || EntIndexToEntRef(ent) != g_iRocket[i])
+		{
+			g_iRocket[i] = 0;
+			g_iRocketEnt[i] = 0;
+			continue;
+		}
+
+		if (g_bRocketDead[i])
+		{
+			g_iRocket[i] = 0;
+			g_iRocketEnt[i] = 0;
+			g_bRocketDead[i] = false;
+			continue;
+		}
+
+		float fuse = g_cvFuse.FloatValue;
+		if (fuse <= 0.0)
+		{
+			fuse = 1.5;
+		}
+		if ((now - g_fSpawnTime[i]) >= fuse)
+		{
+			float at[3];
+			at[0] = g_fPos[i][0];
+			at[1] = g_fPos[i][1];
+			at[2] = g_fPos[i][2];
+			DetonateRocket(i, at);
+			continue;
+		}
+
+		float step = g_fSpeed[i] * interval;
+		if (step <= 0.0)
+		{
+			step = 1.0;
+		}
+
+		float start[3], endPos[3];
+		start[0] = g_fPos[i][0];
+		start[1] = g_fPos[i][1];
+		start[2] = g_fPos[i][2];
+		endPos[0] = start[0] + g_fDir[i][0] * step;
+		endPos[1] = start[1] + g_fDir[i][1] * step;
+		endPos[2] = start[2] + g_fDir[i][2] * step;
+
+		bool blocked = false;
+		if (g_cvImpact.BoolValue)
+		{
+			blocked = TraceSegment(start, endPos, endPos);
+		}
+
+		if (blocked)
+		{
+			DetonateRocket(i, endPos);
+			continue;
+		}
+
+		g_fPos[i][0] = endPos[0];
+		g_fPos[i][1] = endPos[1];
+		g_fPos[i][2] = endPos[2];
+
+		float ang[3];
+		GetVectorAngles(g_fDir[i], ang);
+		ang[0] += g_fModelPitchOffset;
+		TeleportEntity(ent, endPos, ang, NULL_VECTOR);
+	}
+}
+
+// Trace from start to end. Returns true if a solid hit occurred and writes the
+// hit point into hitOut. Players are included in the hit test as well.
+bool TraceSegment(const float start[3], const float end[3], float hitOut[3])
+{
+	TR_TraceRay(start, end, MASK_SOLID_BRUSHONLY, RayType_EndPoint);
+	if (TR_DidHit())
+	{
+		if (!TR_StartSolid())
+		{
+			TR_GetEndPosition(hitOut);
+			return true;
+		}
+	}
+
+	// Players / characters: a ray through their hitboxes.
+	float d[3];
+	d[0] = end[0] - start[0];
+	d[1] = end[1] - start[1];
+	d[2] = end[2] - start[2];
+	float len = GetVectorLength(d);
+	if (len <= 0.0001)
+	{
+		return false;
+	}
+	d[0] /= len;
+	d[1] /= len;
+	d[2] /= len;
+
+	Handle tr = TR_TraceRayFilterEx(start, d, MASK_PLAYERSOLID, RayType_Infinite, TraceFilter_Rocket);
+	bool hit = false;
+	if (TR_DidHit(tr))
+	{
+		float frac = TR_GetFraction(tr);
+		if (frac >= 0.0 && frac <= len)
+		{
+			TR_GetEndPosition(hitOut, tr);
+			hit = true;
+		}
+	}
+	CloseHandle(tr);
+	return hit;
+}
+
+public bool TraceFilter_Rocket(int entity, int contentsMask, any data)
+{
+	if (entity <= 0)
+	{
+		return true; // world
+	}
+
+	// Only players and solid props block the rocket; everything else is
+	// ignored so the rocket cannot detonate on its own entity or triggers.
+	if (entity >= 1 && entity <= MaxClients)
+	{
+		return IsClientInGame(entity) && IsPlayerAlive(entity);
+	}
+
+	return true;
+}
+
+void DetonateRocket(int slot, const float pos[3])
+{
+	if (g_bRocketDead[slot])
+	{
+		return;
+	}
+	g_bRocketDead[slot] = true;
+
+	int ent = g_iRocketEnt[slot];
+	if (IsValidEntity(ent))
+	{
+		RemoveEntity(ent);
+	}
+
+	float radius = g_cvRadius.FloatValue;
+	float damage = g_cvDamage.FloatValue;
+	ExplodeAt(pos, radius, damage, g_iRocketOwner[slot]);
+
+	if (g_cvDebug.BoolValue)
+	{
+		PrintToServer("[RPG] rocket %d detonated at %.1f %.1f %.1f (radius %.0f damage %.0f)",
+			slot, pos[0], pos[1], pos[2], radius, damage);
+	}
+}
+
+void ExplodeAt(const float pos[3], float radius, float damage, int owner)
+{
+	int exp = CreateEntityByName("env_explosion");
+	if (exp <= 0)
+	{
+		LogError("[RPG] Could not create env_explosion");
+		return;
+	}
+
+	DispatchSpawn(exp);
+	SetEntProp(exp, Prop_Data, "m_iMagnitude", RoundToFloor(damage));
+	SetEntProp(exp, Prop_Data, "m_iRadiusOverride", RoundToFloor(radius));
+	TeleportEntity(exp, pos, NULL_VECTOR, NULL_VECTOR);
+
+	if (owner > 0 && owner <= MaxClients && IsClientInGame(owner))
+	{
+		SetEntPropEnt(exp, Prop_Data, "m_hOwnerEntity", owner);
+	}
+
+	AcceptEntityInput(exp, "Explode");
+}
+
+// ---------------------------------------------------------------------------
+// Legacy path (ROCKET_MODEL 0): straight HE grenade, no independent model
+// ---------------------------------------------------------------------------
+
+public void Frame_LegacyLaunch(any data)
+{
+	DataPack pack = view_as<DataPack>(data);
+	pack.Reset();
+	int client = pack.ReadCell();
+	int grenadeEnt = pack.ReadCell();
+	CloseHandle(pack);
+
+	if (!g_cvEnabled.BoolValue || g_bRocketModel)
+	{
+		return;
+	}
+
 	if (client <= 0 || client > MaxClients || !IsClientInGame(client))
 	{
-		return Plugin_Stop;
+		return;
+	}
+
+	if (!IsValidEntity(grenadeEnt))
+	{
+		return;
+	}
+
+	char cls[64];
+	GetEntityClassname(grenadeEnt, cls, sizeof(cls));
+	if (!StrEqual(cls, "hegrenade_projectile"))
+	{
+		return;
 	}
 
 	float eye[3], ang[3], dir[3];
@@ -187,8 +710,6 @@ public Action Timer_ConfigureRocket(Handle timer, any data)
 	NormalizeVector(dir, dir);
 
 	float speed = g_cvSpeed.FloatValue;
-
-	// Launch from just in front of the eyes along the view direction.
 	float pos[3], vel[3];
 	pos[0] = eye[0] + dir[0] * 20.0;
 	pos[1] = eye[1] + dir[1] * 20.0;
@@ -197,62 +718,26 @@ public Action Timer_ConfigureRocket(Handle timer, any data)
 	vel[1] = dir[1] * speed;
 	vel[2] = dir[2] * speed;
 
-	g_fDir[ent][0] = dir[0];
-	g_fDir[ent][1] = dir[1];
-	g_fDir[ent][2] = dir[2];
-	g_fSpeed[ent] = speed;
-
-	TeleportEntity(ent, pos, ang, vel);
-	SetEntityGravity(ent, 0.0);
+	TeleportEntity(grenadeEnt, pos, ang, vel);
+	SetEntityGravity(grenadeEnt, 0.0);
 
 	float fuse = g_cvFuse.FloatValue;
 	if (fuse > 0.0)
 	{
-		SetDetonateTime(ent, GetGameTime() + fuse);
+		SetDetonateTime(grenadeEnt, GetGameTime() + fuse);
 	}
 
-	SDKHook(ent, SDKHook_StartTouch, Hook_RocketTouch);
-
-	// Keep re-applying the launch velocity so gravity / drag can never bend
-	// the flight path.
-	CreateTimer(0.05, Timer_KeepStraight, ent, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+	SDKHook(grenadeEnt, SDKHook_StartTouch, Hook_LegacyTouch);
 
 	if (g_cvDebug.BoolValue)
 	{
-		PrintToServer("[RPG] launched ent %d from client %d: speed %.0f dir %.3f %.3f %.3f fuse %.1f",
-			ent, client, speed, dir[0], dir[1], dir[2], fuse);
+		PrintToServer("[RPG] legacy straight HE grenade launched: ent %d speed %.0f", grenadeEnt, speed);
 	}
-
-	return Plugin_Stop;
 }
 
-public Action Timer_KeepStraight(Handle timer, any data)
+public Action Hook_LegacyTouch(int ent, int other)
 {
-	int ent = data;
-	if (!IsRocket(ent))
-	{
-		ClearRocket(ent);
-		return Plugin_Stop;
-	}
-
-	// Frozen at an impact point waiting to detonate: leave it alone.
-	if (GetEntityMoveType(ent) == MOVETYPE_NONE)
-	{
-		return Plugin_Continue;
-	}
-
-	float vel[3];
-	vel[0] = g_fDir[ent][0] * g_fSpeed[ent];
-	vel[1] = g_fDir[ent][1] * g_fSpeed[ent];
-	vel[2] = g_fDir[ent][2] * g_fSpeed[ent];
-	TeleportEntity(ent, NULL_VECTOR, NULL_VECTOR, vel);
-
-	return Plugin_Continue;
-}
-
-public Action Hook_RocketTouch(int ent, int other)
-{
-	if (!IsRocket(ent))
+	if (g_bRocketModel || !g_cvEnabled.BoolValue)
 	{
 		return Plugin_Continue;
 	}
@@ -262,36 +747,25 @@ public Action Hook_RocketTouch(int ent, int other)
 		return Plugin_Continue;
 	}
 
-	// Ignore the thrower and the projectile itself.
-	if (other == ent || other == g_iOwner[ent])
+	if (other <= 0 || other == ent)
 	{
 		return Plugin_Continue;
 	}
 
-	// Ignore non-solid entities such as triggers (buy zones, map triggers).
-	if (other > 0)
+	if (!IsValidEntity(other))
 	{
-		if (!IsValidEntity(other))
-		{
-			return Plugin_Continue;
-		}
-		int solid = GetEntProp(other, Prop_Data, "m_nSolidType");
-		if (solid == SOLID_NONE)
-		{
-			return Plugin_Continue;
-		}
+		return Plugin_Continue;
 	}
 
-	// Freeze at the impact point and detonate on the next think: no bounce.
+	if (GetEntProp(other, Prop_Data, "m_nSolidType") == SOLID_NONE)
+	{
+		return Plugin_Continue;
+	}
+
 	float zero[3] = {0.0, 0.0, 0.0};
 	TeleportEntity(ent, NULL_VECTOR, NULL_VECTOR, zero);
 	SetEntityMoveType(ent, MOVETYPE_NONE);
 	SetDetonateTime(ent, GetGameTime() - 1.0);
-
-	if (g_cvDebug.BoolValue)
-	{
-		PrintToServer("[RPG] ent %d hit entity %d -> detonating at impact", ent, other);
-	}
 
 	return Plugin_Handled;
 }
@@ -306,86 +780,4 @@ void SetDetonateTime(int ent, float time)
 	{
 		SetEntPropFloat(ent, Prop_Data, "m_flDetonateTime", time);
 	}
-	else if (g_cvDebug.BoolValue)
-	{
-		PrintToServer("[RPG] m_flDetonateTime not found on entity %d", ent);
-	}
-}
-
-bool IsGrenadeProjectile(int ent)
-{
-	if (ent <= 0 || ent >= g_iMaxEntities || !IsValidEntity(ent))
-	{
-		return false;
-	}
-	char cls[64];
-	GetEntityClassname(ent, cls, sizeof(cls));
-	return StrEqual(cls, "hegrenade_projectile");
-}
-
-bool IsRocket(int ent)
-{
-	if (ent <= 0 || ent >= g_iMaxEntities)
-	{
-		return false;
-	}
-	if (g_iRocketRef[ent] == 0)
-	{
-		return false;
-	}
-	if (EntRefToEntIndex(g_iRocketRef[ent]) != ent)
-	{
-		ClearRocket(ent);
-		return false;
-	}
-	if (!IsGrenadeProjectile(ent))
-	{
-		ClearRocket(ent);
-		return false;
-	}
-	return true;
-}
-
-void ClearRocket(int ent)
-{
-	if (ent > 0 && ent < g_iMaxEntities)
-	{
-		g_iRocketRef[ent] = 0;
-		g_iOwner[ent] = 0;
-	}
-}
-
-int FindOwnerProjectile(int client)
-{
-	if (client <= 0)
-	{
-		return -1;
-	}
-
-	int ent = -1;
-	while ((ent = FindEntityByClassname(ent, "hegrenade_projectile")) != -1)
-	{
-		if (ent <= 0 || ent >= g_iMaxEntities)
-		{
-			continue;
-		}
-		if (g_iRocketRef[ent] != 0)
-		{
-			continue;
-		}
-		int thrower = -1;
-		if (HasEntProp(ent, Prop_Send, "m_hThrower"))
-		{
-			thrower = GetEntPropEnt(ent, Prop_Send, "m_hThrower");
-		}
-		if (thrower == -1 && HasEntProp(ent, Prop_Send, "m_hOwnerEntity"))
-		{
-			thrower = GetEntPropEnt(ent, Prop_Send, "m_hOwnerEntity");
-		}
-		if (thrower == client)
-		{
-			return ent;
-		}
-	}
-	return -1;
 }

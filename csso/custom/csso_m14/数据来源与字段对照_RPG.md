@@ -26,7 +26,7 @@
 | 爆炸半径 | 1024 单位（约 26 m） | `Range` `1024.0` | 加强后的 RPG 爆炸半径，约为原版 HE 手榴弹（350 单位 / 8.9 m）的 3 倍 |
 | 护甲系数 | 1.475 | `WeaponArmorRatio` `1.475` | 同原版 HE 手榴弹 |
 | 穿透 | 1 | `Penetration` `1` | 同原版 HE 手榴弹 |
-| 投掷速度 | 2200 单位/秒（未装插件时） | `ThrowVelocity` `2200.0` | 占位：原版手雷为 750 的抛物线；2200 让手榴弹近似火箭般平直高速飞出（仍有重力下坠）。装了 SourceMod 插件后实际速度由 `sm_rpg_straight_speed`（默认 2500）接管 |
+| 投掷速度 | 2200 单位/秒（未装插件时） | `ThrowVelocity` `2200.0` | 占位：原版手雷为 750 的抛物线；2200 让手榴弹近似火箭般平直高速飞出（仍有重力下坠）。装了 SourceMod 插件后开火改为独立火箭弹，速度由 `sm_rpg_straight_speed`（默认 2500）接管 |
 | 移动速度 | 190 | `MaxPlayerSpeed` `190` | 占位：比 AWP（200）略慢，体现重型发射器 |
 | 价格 | $3000 | `WeaponPrice` `3000` | 占位：改为单发消耗后从 $5000 下调 |
 | 击杀奖励 | $100 | `KillAward` `100` | 同 AWP 的高价值单发武器奖励 |
@@ -46,10 +46,10 @@
 
 - **真实爆炸与范围伤害**：命中/落地后按原版 HE 手榴弹的爆炸逻辑结算（引信到期爆炸，范围伤害 + 护甲结算）；当前为加强版数值：伤害 300、半径 1024 单位（约 26 m）。
 - **引信时间不可调**：`WeaponData` 没有引信 / 爆炸延迟字段，手榴弹使用原版 HE 的固定引信（约 1.5 秒）；
-  因此它可能在飞行途中或落地弹跳后爆炸，而不是「碰触即炸」。装 SourceMod 插件后引信被延长到
-  `sm_rpg_straight_fuse`（默认 8 秒）并改为首次碰撞即引爆，详见下节。
+  因此它可能在飞行途中或落地弹跳后爆炸，而不是「碰触即炸」。装 SourceMod 插件后不再发射手雷，
+  火箭弹飞行超过 `sm_rpg_straight_fuse`（默认 8 秒）自爆、首次碰撞即引爆，详见下节。
 - **仍有重力**：手榴弹受 `sv_gravity` 影响，远距离会有可见下坠；2200 的初速只把弧线拉平、拉长。
-  装 SourceMod 插件后重力归零并持续锁定速度方向，变成真正的直线弹道。
+  装 SourceMod 插件后改由插件逐帧直线推进独立火箭弹（无重力、无反弹），详见下节。
 - **单发消耗**：HE 手雷弹药池上限为 1，投出一枚后弹药归零，武器按 `ITEM_FLAG_EXHAUSTIBLE` 自动消耗；
   需要再次购买（$3000）。想连发只能改服务器手雷上限或另做弹药池（脚本层做不到自定义弹药类型）。
 - **第一人称模型 / 动作**：`viewmodel` 仍是 AWP 占位（保留 RPG 长发射筒的观感），但 AWP 模型没有
@@ -57,36 +57,50 @@
   这样飞出去的弹丸与第三人称手里拿的都是真实手榴弹（`w_eq_hegrenade.mdl`）。
 - **无尾焰背喷 / 无火箭拖尾**：脚本层没有对应挂点与特效字段。
 
-## SourceMod 插件：无反弹直线弹道（csso_rpg_straight）
+## SourceMod 插件：独立火箭弹（csso_rpg_straight 2.0.0）
 
-脚本层改不了手榴弹的物理（重力、弹跳、引信），所以另配了一个 SourceMod 插件，把手雷类 RPG 发射的
-HE 手榴弹改成「火箭弹」：
+脚本层改不了手榴弹的物理（重力、弹跳、引信），而且 RPG 的伤害 / 半径本来跟着手雷的 `WeaponData` 走。
+所以另配了一个 SourceMod 插件：RPG-7 开火时**不发射手榴弹**，改由插件生成一枚独立的火箭弹实体。
 
 | 文件 | 路径（相对 `csso/`） | 说明 |
 | --- | --- | --- |
-| 插件源码 | `addons/sourcemod/scripting/csso_rpg_straight.sp` | SourcePawn，SourceMod 1.13 编译通过 |
+| 插件源码 | `addons/sourcemod/scripting/csso_rpg_straight.sp` | SourcePawn，SourceMod 1.13 编译通过（零警告） |
 | 编译产物 | `addons/sourcemod/plugins/csso_rpg_straight.smx` | 放入即自动加载（SourceMod 已装在 `addons/`） |
-| 配置文件 | `cfg/sourcemod/csso_rpg_straight.cfg` | 首次加载自动生成 / 可直接编辑 |
+| 插件配置 | `cfg/sourcemod/csso_rpg_straight.cfg` | 速度 / 引信 / 半径 / 伤害 / 开关 |
+| 火箭弹配置 | `addons/sourcemod/configs/csso_rpg_rocket.cfg` | `ROCKET_MODEL` 开关、模型路径、朝向微调 |
+| 火箭弹模型 | `addons/sourcemod/data/rpg_rocket/w_missile_closed.*` | 取自 Half-Life 2 的火箭弹模型（mdl / vvd / dx90.vtx / phy） |
+| 火箭弹材质 | `custom/csso_m14/materials/models/weapons/rpg_rocket/` | `missile side.vmt` + `missile side.vtf`（HL2 贴图） |
 
 工作原理：
 
-1. 监听 `grenade_thrown` 事件，`weapon` 字段匹配 `rpg`（或投掷者当前武器为 `weapon_rpg`）时锁定这次投出的
-   `hegrenade_projectile`。
-2. 下一帧把弹丸传送到玩家眼睛前方 20 单位，沿视线方向以 `sm_rpg_straight_speed` 直线射出，并
-   `SetEntityGravity(ent, 0)` 去掉重力。
-3. 每 0.05 秒重新写入一次发射速度，保证全程匀速直线（不受重力 / 阻力影响）。
-4. 引信延长到 `sm_rpg_straight_fuse` 秒（默认 8 秒），避免半空提前爆炸。
-5. 用 `SDKHook_StartTouch` 监听首次碰撞：碰到世界 / 玩家 / 实体（忽略投掷者本人、弹丸自身和
-   触发器类非固体实体）时立刻把弹丸停在碰撞点并置 `m_flDetonateTime` 为过去时间，下一帧引爆——
-   **不反弹**，直接在命中点爆炸，爆炸仍用 `weapon_rpg.txt` 的 `Damage 300`、`Range 1024` 结算真实范围伤害。
+1. 监听 `grenade_thrown` 事件，`weapon` 字段匹配 `rpg`（或投掷者当前武器为 `weapon_rpg`）时认定是 RPG 开火。
+2. 下一帧，把发射器自己抛出的 `hegrenade_projectile` 实体**移除**（`RemoveEntity`），在玩家眼前 16 单位处生成
+   一枚 `info_target` 实体，挂上 HL2 火箭弹模型（长轴 +Y、弹头朝 +Y，朝向自动对准飞行方向），并设为
+   `MOVETYPE_NONE` / 无重力 / `SOLID_NONE`（纯视觉，不挡人也不挡子弹）。
+3. 每帧沿视线方向直线步进 `sm_rpg_straight_speed × tick间隔`（默认 2500 单位/秒），无重力、无反弹。
+4. 每帧对这一步的线段做射线扫描：碰到世界 / 玩家 / 实体即在该点引爆；`sm_rpg_straight_impact 0`
+   则直接穿过。超过 `sm_rpg_straight_fuse`（默认 8 秒）未命中则自爆。
+5. 爆炸 = 独立的 `env_explosion`，`m_iMagnitude = sm_rpg_straight_damage`（300）、
+   `m_iRadiusOverride = sm_rpg_straight_radius`（1024），**不再读手雷的 WeaponData**。
+6. 开火后消耗发射筒（`RemovePlayerItem` + `RemoveEntity`），一发消耗一把，需重新购买。
 
 | ConVar | 默认值 | 说明 |
 | --- | --- | --- |
-| `sm_rpg_straight_enabled` | `1` | 总开关，0 = 恢复原版手雷抛物线 / 弹跳 |
+| `sm_rpg_straight_enabled` | `1` | 总开关，0 = 完全恢复原版 HE 手榴弹 |
 | `sm_rpg_straight_speed` | `2500.0` | 直线飞行速度（单位/秒） |
-| `sm_rpg_straight_fuse` | `8.0` | 未命中时自爆时间（秒），0 = 用原版约 1.5 秒引信 |
-| `sm_rpg_straight_impact` | `1` | 1 = 首次碰撞即引爆（不反弹），0 = 保留弹跳 |
-| `sm_rpg_straight_debug` | `0` | 1 = 在服务器控制台打印命中 / 发射日志 |
+| `sm_rpg_straight_fuse` | `8.0` | 未命中自爆时间（秒），0 = 1.5 秒 |
+| `sm_rpg_straight_radius` | `1024.0` | 爆炸半径（单位，约 26 m，独立于手雷） |
+| `sm_rpg_straight_damage` | `300.0` | 爆炸中心伤害（独立于手雷） |
+| `sm_rpg_straight_impact` | `1` | 1 = 首次碰撞即引爆，0 = 穿过障碍 |
+| `sm_rpg_straight_debug` | `0` | 1 = 服务器控制台打印发射 / 命中 / 爆炸日志 |
+
+`configs/csso_rpg_rocket.cfg`：
+
+| Key | 默认 | 说明 |
+| --- | --- | --- |
+| `ROCKET_MODEL` | `1` | 1 = 独立火箭弹（HL2 模型 + `env_explosion`）；0 = 旧行为（手雷实体改直线弹道） |
+| `RocketModelPath` | `addons/sourcemod/data/rpg_rocket/w_missile_closed.mdl` | 火箭弹模型路径（相对 `csso/`） |
+| `RocketModelPitchOffset` | `0.0` | 朝向微调（度） |
 
 游戏内可用 `sm plugins list` 确认 `CSSO RPG Straight Rocket` 已加载，用 `sm_rpg_straight_speed 3000` 等
 指令实时调参（改完可写入 `cfg/sourcemod/csso_rpg_straight.cfg` 持久化）。

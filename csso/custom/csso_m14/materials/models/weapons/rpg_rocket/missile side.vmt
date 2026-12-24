@@ -1,0 +1,7 @@
+"VertexLitGeneric"
+{
+	"$basetexture" "models/weapons/rpg_rocket/missile side"
+	"$model" "1"
+	"$phong" "0"
+	"$nodecal" "1"
+}

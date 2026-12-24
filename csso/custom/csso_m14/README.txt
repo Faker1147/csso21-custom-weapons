@@ -24,14 +24,21 @@ T/CT 各设置一次。本机 cfg\loadout.txt 已把双方 Heavy 的 negev 换�
 
 选择 RPG-7：主菜单 LOADOUT → Heavy → 把一项移出、把 RPG-7 移入 Selected（共 5 项），Apply；
 T/CT 各设置一次。本机 cfg\loadout.txt 已把双方 Heavy 的 m249 换成 rpg，
-可直接进对局按 B → Heavy，$3000 购买（占主武器槽；按住左键拔栓、松开投出，发射的是真实 HE 手榴弹）。
+可直接进对局按 B → Heavy，$3000 购买（占主武器槽；按住左键拔栓、松开投出。装了插件时发射的是独立火箭弹，未装插件时是真实 HE 手榴弹）。
 
 MINIGUN 的数据来源、字段对照与占位说明见 数据来源与字段对照_MINIGUN.md。
 RPG-7 的数据来源、字段对照与占位说明见 数据来源与字段对照_RPG.md。
 
-RPG-7 直线无反弹弹道（SourceMod 插件）：
+RPG-7 独立火箭弹（SourceMod 插件 csso_rpg_straight 2.0.0）：
   插件 csso_rpg_straight.smx 已装在 csso/addons/sourcemod/plugins/，配置在
-  csso/cfg/sourcemod/csso_rpg_straight.cfg。加载后 RPG 发射的 HE 手榴弹不再受重力下坠、
-  不再弹跳：沿视线以 2500 单位/秒直线飞行，首次碰到墙 / 玩家立即在命中点爆炸（伤害 300、半径 1024）。
-  常用指令：sm_rpg_straight_speed <速度>、sm_rpg_straight_fuse <秒>、sm_rpg_straight_impact 0/1、
-  sm_rpg_straight_enabled 0/1；进游戏用 sm plugins list 确认 CSSO RPG Straight Rocket 已加载。
+  csso/cfg/sourcemod/csso_rpg_straight.cfg，火箭弹开关/模型在
+  csso/addons/sourcemod/configs/csso_rpg_rocket.cfg（ROCKET_MODEL 1）。
+  加载后 RPG 开火不再发射 HE 手榴弹：原版抛出的手榴弹会被移除，改由插件生成一枚独立的
+  info_target 火箭弹实体，使用半条命2模型 models/weapons/w_missile_closed.mdl
+  （数据在 addons/sourcemod/data/rpg_rocket/，材质在
+  custom/csso_m14/materials/models/weapons/rpg_rocket/）。
+  火箭弹沿视线以 2500 单位/秒直线飞行，无重力、无反弹，首次碰到墙/玩家立即爆炸，
+  爆炸用独立的 env_explosion（伤害 300、半径 1024，不读手雷数据）；开火后发射筒消耗。
+  常用指令：sm_rpg_straight_speed <速度>、sm_rpg_straight_radius <半径>、sm_rpg_straight_damage <伤害>、
+  sm_rpg_straight_fuse <秒>、sm_rpg_straight_impact 0/1、sm_rpg_straight_enabled 0/1；
+  进游戏用 sm plugins list 确认 CSSO RPG Straight Rocket 已加载。
