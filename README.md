@@ -11,7 +11,7 @@
 | **M14** | 主武器 / Rifles | $4100 | 半自动，115 伤害，4.0× 爆头，5 发弹匣 + 5 发备弹，逐发装填，可机瞄 | Valve CS2 `weapons.vdata` 泄露配置（commit `10f3693c`） | SG553 |
 | **双发短喷 / Shorty** | 副武器 / Pistols | $300 | 半自动，2 发弹匣 + 6 发备弹，15 颗弹丸/发，3 发/秒，逐发装填 | VALORANT Shorty（valorant-api.com） | SAWED-OFF |
 | **MINIGUN** | 主武器 / Heavy | $6000 | 全自动，CycleTime 0.05（约 1200 发/分），37 伤害，4.0× 爆头，护甲系数 1.45，200 发弹链 + 200 发备弹，圆形散布、极低后坐，移速 140 | 参考 CSOL 终结者 M134，其余按 CSSO 现役重机枪（M249 / Negev）基线补齐 | M249 |
-| **RPG-7** | 主武器 / Heavy | $3000 | 手雷类武器（基类 `weapon_hegrenade`）：发射真实的 **HE 手榴弹实体**，飞行 / 弹跳 / 引信到期爆炸并造成范围伤害；爆炸伤害 160、半径 350、投掷初速 2200、移速 190；每次购买 1 枚，投出后武器消耗 | 设计数据来自 COD MWII 2022 的 RPG-7（单发、1 发弹匣、解锁 32 级）；爆炸模型取 CSSO 原版 HE 手榴弹 | 第一人称 AWP；弹丸 / 第三人为 HE 手榴弹（`w_eq_hegrenade.mdl`）；手雷投掷动作与音效 |
+| **RPG-7** | 主武器 / Heavy | $3000 | 手雷类武器（基类 `weapon_hegrenade`）：发射真实的 **HE 手榴弹实体**，飞行 / 弹跳 / 引信到期爆炸并造成范围伤害；爆炸伤害 300、半径 1024（约 26 m）、投掷初速 2200、移速 190；每次购买 1 枚，投出后武器消耗 | 设计数据来自 COD MWII 2022 的 RPG-7（单发、1 发弹匣、解锁 32 级）；爆炸模型取 CSSO 原版 HE 手榴弹 | 第一人称 AWP；弹丸 / 第三人为 HE 手榴弹（`w_eq_hegrenade.mdl`）；手雷投掷动作与音效 |
 
 四把武器共用同一份 `weapon_manifest.txt`、`playerloadout.txt` 和三语本地化，已合并在一起，不会互相覆盖。
 
@@ -82,6 +82,7 @@ csso/custom/csso_m14/
 
 ## 更新记录
 
+- 2026-12-24：加强 RPG-7 爆炸：`Damage` 160 → 300、`Range`（爆炸半径）350 → 1024 单位（约 26 m，原版 HE 手榴弹的约 3 倍）；同步更新 `weapon_rpg.txt` 注释、`README.txt`、仓库 README 与 `数据来源与字段对照_RPG.md`。
 - 2026-12-24：RPG-7 改为发射**真实 HE 手榴弹**：`weapon_manifest.txt` 中 `weapon_rpg` 的基类由 `weapon_cs_base` 改为 `weapon_hegrenade`，`weapon_rpg.txt` 重写为手雷类脚本（`WeaponType "Grenade"`、`AMMO_TYPE_HEGRENADE`、`ThrowVelocity 2200`、`Damage 160`、`Range 350`、`ITEM_FLAG_EXHAUSTIBLE`，`playermodel` 改用 `w_eq_hegrenade.mdl`，音效改用原版手榴弹投掷 / 弹跳 / 爆炸），价格下调为 $3000；三语购买描述与 `数据来源与字段对照_RPG.md`、README 同步更新。现为单发消耗：每次购买 1 枚手榴弹。
 - 2026-12-24：新增第四把武器 **RPG-7**（Heavy，$5000）。设计数据来自 COD MWII 2022 的 RPG-7，纯脚本近似实现单发直击高伤害火箭筒；新增 `weapon_rpg.txt`、`rpg.svg`、三语令牌 `CStrike_WPNHUD_RPG` / `CStrike_BuyMenu_Description_RPG`，注册进 manifest / playerloadout，本机 `cfg/loadout.txt` 把双方 Heavy 的 `m249` 换成 `rpg`；数据来源与占位说明见 `数据来源与字段对照_RPG.md`。
 - 2026-12-24：重画 M14 与双发短喷的 HUD 图标（`m14.svg`、`shorty.svg`），改为更接近原枪的实心剪影：M14 补齐枪托底板、前倾弹匣、护圈 + 扳机、导气管、可调照门、带耳准星、开槽消焰器与前后背带环；双发短喷重画为上下双管 + 顶部瞄准肋条 + 准星珠 + 枪管箍 + 木制前护木 + 后倾握把 + 外露击锤。MINIGUN 图标未改动。

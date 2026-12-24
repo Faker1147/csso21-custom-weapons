@@ -37,8 +37,8 @@ WeaponData
 	"WeaponPrice"						"3000"
 	"KillAward"							"100"
 
-	// Explosion: stock HE grenade armor ratio; Damage 160 kills a full-HP
-	// player even with armor at the blast centre (160 x 1.475 x 0.5 = 118).
+	// Explosion: stock HE grenade armor ratio; Damage 300 kills a full-HP
+	// player even with armor at the blast centre (300 x 1.475 x 0.5 = 221).
 	"WeaponArmorRatio"					"1.475"
 	"CrosshairMinDistance"				"6"
 	"CrosshairDeltaDistance"			"3"
@@ -50,10 +50,10 @@ WeaponData
 
 	// Weapon characteristics:
 	"Penetration"						"1"
-	"Damage"							"160"
-	// Blast radius in Source units (stock HE grenade: 350 ~ 8.9 m, close to the
-	// MW 2019 RPG-7 radius of 9 m).
-	"Range"								"350.0"
+	"Damage"							"300"
+	// Blast radius in Source units: 1024 (~26 m), about 3x the stock HE
+	// grenade radius (350). Tuned for a much stronger RPG blast.
+	"Range"								"1024.0"
 	"Bullets"							"1"
 
 	// Fast, flat launch: 2200 u/s vs the stock 750 u/s lob. Gravity still bends
