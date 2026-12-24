@@ -1,0 +1,52 @@
+{
+  "_source": "https://valorant-api.com/v1/weapons",
+  "_retrieved_local_date": "2026-12-24",
+  "displayName": "Shorty",
+  "category": "EEquippableCategory::Sidearm",
+  "uuid": "42da8ccc-40d5-affc-beec-15aa47b42eda",
+  "shopData": {
+    "cost": 300,
+    "category": "Pistols",
+    "categoryText": "Sidearms",
+    "assetPath": "ShooterGame/Content/Equippables/Guns/Sidearms/Slim/SawedOffShotgunPurchase"
+  },
+  "weaponStats": {
+    "fireRate": 3,
+    "magazineSize": 2,
+    "runSpeedMultiplier": 0.8,
+    "equipTimeSeconds": 0.75,
+    "reloadTimeSeconds": 1.75,
+    "firstBulletAccuracy": 4,
+    "shotgunPelletCount": 15,
+    "wallPenetration": "EWallPenetrationDisplayType::Low",
+    "feature": null,
+    "fireMode": "EWeaponFireModeDisplayType::SemiAutomatic",
+    "altFireType": null,
+    "adsStats": null,
+    "altShotgunStats": null,
+    "airBurstStats": null,
+    "damageRanges": [
+      {
+        "rangeStartMeters": 0,
+        "rangeEndMeters": 7,
+        "headDamage": 22,
+        "bodyDamage": 11,
+        "legDamage": 9.35
+      },
+      {
+        "rangeStartMeters": 7,
+        "rangeEndMeters": 15,
+        "headDamage": 12,
+        "bodyDamage": 6,
+        "legDamage": 5.1
+      },
+      {
+        "rangeStartMeters": 15,
+        "rangeEndMeters": 50,
+        "headDamage": 6,
+        "bodyDamage": 3,
+        "legDamage": 2.5500002
+      }
+    ]
+  }
+}

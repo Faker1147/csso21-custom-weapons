@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="32" viewBox="0 0 110 32">
+  <title>M14</title>
+  <g fill="#FFFFFF">
+    <!-- buttstock, wrist and pistol grip -->
+    <path d="M1.2 10.8 L4.2 9.8 L34.5 14.6 L41.2 15.2 L43.2 22.1 L39.2 22.7 L36.5 29.6 L31.0 29.6 L33.2 22.8 L29.4 23.4 L13.8 25.5 L4.8 29.1 L1.2 29.1 Z"/>
+    <!-- receiver and upper handguard -->
+    <path d="M38.0 13.7 L80.0 13.7 L80.0 18.9 L65.0 20.2 L61.8 22.6 L38.0 22.6 Z"/>
+    <!-- gas cylinder and op-rod -->
+    <rect x="55.0" y="10.7" width="46.0" height="2.1" rx="0.7"/>
+    <path d="M76.0 12.0 L85.0 12.0 L84.0 15.2 L76.0 15.2 Z"/>
+    <!-- barrel and flash suppressor -->
+    <rect x="79.0" y="15.1" width="25.4" height="2.5"/>
+    <path d="M102.2 13.8 L105.2 13.8 L106.0 14.7 L109.0 14.7 L109.0 16.2 L106.0 16.2 L105.2 17.1 L102.2 17.1 Z"/>
+    <rect x="103.0" y="17.1" width="2.4" height="2.1"/>
+    <!-- rear sight -->
+    <path d="M57.0 10.0 L60.2 10.0 L61.0 13.6 L56.2 13.6 Z"/>
+    <rect x="58.0" y="8.4" width="1.2" height="2.0"/>
+    <!-- front sight -->
+    <path d="M93.0 8.0 L94.8 8.0 L95.9 13.3 L91.5 13.3 Z"/>
+    <rect x="88.5" y="12.4" width="10.0" height="1.4" rx="0.4"/>
+    <!-- short M14 box magazine -->
+    <path d="M62.5 21.0 L72.7 21.0 L70.4 30.0 L62.2 30.0 Z"/>
+    <!-- trigger guard and trigger -->
+    <path d="M44.0 22.7 L58.0 22.7 L57.0 24.0 L46.6 24.0 L45.0 27.0 L47.2 28.2 L46.2 29.2 L43.5 27.8 Z"/>
+    <path d="M49.0 23.2 L50.5 23.2 L49.9 26.7 L48.7 26.7 Z"/>
+    <!-- sling swivel under the fore-end -->
+    <path d="M83.0 18.0 L84.3 18.0 L84.3 20.6 L87.2 20.6 L87.2 21.7 L83.0 21.7 Z"/>
+  </g>
+</svg>

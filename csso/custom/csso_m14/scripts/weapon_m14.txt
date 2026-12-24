@@ -1,0 +1,185 @@
+// M14 -- custom primary rifle for Counter-Strike: Source Offensive 2.1
+//
+// Gameplay values are translated from Valve's weapon_m14 data found in the
+// CS2 scripts/weapons.vdata snapshot (commit 10f3693c, 2026-09-23).
+// Source fields are noted above each group so the conversion stays auditable.
+//
+// Valve's entry is data-only (empty world model/skeleton). This add-on therefore
+// uses CSSO's existing SG553 view/world/animation assets as a visual placeholder
+// and the leaked m_aShootSounds entry (Weapon_AWP.Single) for gunfire.
+// Everything else (damage, ballistics, handling, magazine, reserve, ironsight)
+// follows the leaked M14 configuration.
+
+WeaponData
+{
+	// m_flMaxSpeed = [ 200, 130 ], m_bIsFullAuto = false
+	"MaxPlayerSpeed"					"200"
+	"MaxPlayerSpeedAlt"					"130"
+	// m_WeaponType = WEAPONTYPE_RIFLE, taxonomy: primary rifle / aimsight / noscope
+	"WeaponType"						"Rifle"
+	"FullAuto"							"0"
+	"Team"								"ANY"
+
+	// m_nPrice = 4100, m_nKillAward = 100, _not_pickable -> ordinary buy-menu weapon
+	"WeaponPrice"						"4100"
+	"KillAward"							"100"
+	"AvailableInGunGameRandom"			"0"
+
+	// m_flArmorRatio = 1.95, m_bShowCrosshair = false
+	"WeaponArmorRatio"					"1.95"
+	"CrosshairMinDistance"				"4"
+	"CrosshairDeltaDistance"			"3"
+	"ShowCrosshair"						"0"
+
+	// Visual/audio placeholders: CSSO SG553, with leaked rifle tracer settings.
+	"PlayerAnimationExtension"			"sg552"
+	"MuzzleFlashEffect1stPerson"		"weapon_muzzle_flash_assaultrifle"
+	"MuzzleFlashEffect3rdPerson"		"weapon_muzzle_flash_assaultrifle"
+	// m_szTracerParticle = weapon_tracers_rifle.vpcf, m_nTracerFrequency = 1
+	"TracerEffect"						"weapon_tracers_rifle"
+	"TracerFrequency"					"1"
+	"EjectBrassEffect"					"weapon_shell_casing_rifle"
+	"HeatEffect"						"weapon_muzzle_smoke"
+	"HeatPerShot"						"0.35"
+	"AddonScale"						"0.9"
+	"AddonLocation"						"primary_rifle"
+
+	// Weapon characteristics:
+	// m_flPenetration = 2.5, m_nDamage = 115, m_flRange = 8192
+	// m_flRangeModifier = 0.945, m_nNumBullets = 1, m_flCycleTime = 1.85
+	"Penetration"						"2.5"
+	"Damage"							"115"
+	"Range"								"8192.0"
+	"RangeModifier"						"0.945"
+	"Bullets"							"1"
+	"CycleTime"							"1.85"
+	"TimeToIdle"						"2.0"
+	"IdleInterval"						"60.0"
+
+	// Accuracy: non-Alt = first CS2 array value, Alt = second array value.
+	// m_flSpread = [ 0.002, 0.002 ]
+	"Spread"							"0.002000"
+	"SpreadAlt"							"0.002000"
+	// m_flInaccuracyCrouch = [ 0.0506, 0.0025 ]
+	"InaccuracyCrouch"					"0.050600"
+	"InaccuracyCrouchAlt"				"0.002500"
+	// m_flInaccuracyStand = [ 0.0708, 0.0045 ]
+	"InaccuracyStand"					"0.070800"
+	"InaccuracyStandAlt"				"0.004500"
+	// m_flInaccuracyJump = [ 0.13383, 0.13383 ]; initial = 0.17286; apex = 0.0
+	"InaccuracyJump"					"0.133830"
+	"InaccuracyJumpAlt"					"0.133830"
+	"InaccuracyJumpInitial"				"0.172860"
+	"InaccuracyJumpApex"				"0.0"
+	// m_flInaccuracyLand = [ 0.000307, 0.0001 ]
+	"InaccuracyLand"					"0.000307"
+	"InaccuracyLandAlt"					"0.000100"
+	// m_flInaccuracyLadder = [ 0.1365, 0.1365 ]
+	"InaccuracyLadder"					"0.136500"
+	"InaccuracyLadderAlt"				"0.136500"
+	// m_flInaccuracyFire = [ 0.05385, 0.05385 ]
+	"InaccuracyFire"					"0.053850"
+	"InaccuracyFireAlt"					"0.053850"
+	// m_flInaccuracyMove = [ 0.17648, 0.15 ]
+	"InaccuracyMove"					"0.176480"
+	"InaccuracyMoveAlt"					"0.150000"
+
+	// m_flRecoilAngle = [ 0, 0 ], m_flRecoilAngleVariance = [ 20, 20 ]
+	"RecoilAngle"						"0.000000"
+	"RecoilAngleAlt"					"0.000000"
+	"RecoilAngleVariance"				"20.00000"
+	"RecoilAngleVarianceAlt"			"20.00000"
+	// m_flRecoilMagnitude = [ 78, 25 ], m_flRecoilMagnitudeVariance = [ 15, 2 ]
+	"RecoilMagnitude"					"78.00000"
+	"RecoilMagnitudeAlt"				"25.00000"
+	"RecoilMagnitudeVariance"			"15.00000"
+	"RecoilMagnitudeVarianceAlt"		"2.00000"
+	// m_nRecoilSeed = 4100
+	"RecoilSeed"						"4100"
+
+	// m_flRecoveryTimeCrouch = 0.24671, m_flRecoveryTimeStand = 0.34539
+	// CS2 marks both *Final fields -1.0 (disabled); as with CSSO's AWP script
+	// the optional Final keys are omitted and the legacy defaults are used.
+	"RecoveryTimeCrouch"				"0.246710"
+	"RecoveryTimeStand"					"0.345390"
+	"RecoveryTransitionStartBullet"		"2"
+	"RecoveryTransitionEndBullet"		"5"
+
+	// m_flHeadshotMultiplier = 4.0, m_flAttackMovespeedFactor = 1.0
+	"HeadshotMultiplier"				"4.0"
+	"AttackMoveSpeedFactor"				"1.0"
+
+	// aimsight taxonomy: CS2 iron-sight fields -> CSSO ironsight system.
+	// m_flIronSightPullUpSpeed = 7.0, m_flIronSightPutDownSpeed = 7.0
+	// m_flIronSightFOV = 75.0, m_flIronSightPivotForward = 8.0,
+	// m_flIronSightLooseness = 0.03.
+	// EyePos / PivotAngle / Dot are model-dependent and come from the placeholder.
+	"IronsightCapable"					"1"
+	"IronSightEyePos"					"0.72 -5.12 -1.33"
+	"IronSightPivotAngle"				"0.52 0.04 0.72"
+	"IronSightSpeedUp"					"7.0"
+	"IronSightSpeedDown"				"7.0"
+	"IronSightLooseness"				"0.03"
+	"IronSightFOV"						"75.0"
+	"IronSightPivotForward"				"8.0"
+	"IronSightDot"						"models/weapons/shared/scope/scope_dot_red"
+
+	// m_bUnzoomsAfterShot = true, m_bHideViewModelWhenZoomed = false
+	"UnzoomAfterShot"					"1"
+	"HideViewModelWhenZoomed"			"0"
+
+	// m_flFlinchVelocityModifierLarge = 0.35, Small = 0.4
+	"FlinchVelocityModifierLarge"		"0.35"
+	"FlinchVelocityModifierSmall"		"0.4"
+
+	// m_iMaxClip1 = 5, m_nPrimaryReserveAmmoMax = 5, m_bReserveAmmoAsClips = false.
+	// Reserve ammo is counted in rounds, not magazines. As in CSSO's shotgun
+	// scripts (which also reload singly), omit MagazinesMax so the HUD shows
+	// the five reserve rounds instead of one reserve magazine.
+	"ReserveAmmoMax"					"5"
+
+	// m_bReloadsSingleShells = true
+	"ReloadsSingly"						"1"
+
+	// Weapon data is loaded by both the Game and Client DLLs.
+	"printname"							"#CStrike_WPNHUD_M14"
+	"viewmodel"							"models/weapons/v_rif_sg553.mdl"
+	"playermodel"						"models/weapons/w_rif_sg553.mdl"
+	"MagazineModel"						"models/weapons/w_rif_sg553_mag.mdl"
+	"nametagmodel"						"models/weapons/shared/nametag.mdl"
+	"stattrakmodel"						"models/weapons/shared/stattrak.mdl"
+	"anim_prefix"						"anim"
+	// Primary inventory slot (bucket 0) and primary weapon skill bucket.
+	"bucket"							"0"
+	"bucket_position"					"0"
+	"clip_size"							"5"
+	// m_nPrimaryAmmoType = BULLET_PLAYER_338MAG
+	"primary_ammo"						"BULLET_PLAYER_338MAG"
+	"secondary_ammo"					"None"
+	// m_iWeight = 30
+	"weight"							"30"
+	"item_flags"						"0"
+
+	// m_aShootSounds: SINGLE = Weapon_AWP.Single, NEARLYEMPTY = Default.nearlyempty
+	SoundData
+	{
+		"empty"							"Default.ClipEmpty_Rifle"
+		"single_shot"					"Weapon_AWP.Single"
+		"special2"						"Weapon_SG553.ZoomIn"
+		"special3"						"Weapon_SG553.ZoomOut"
+		"nearly_empty"					"Default.NearlyEmpty"
+	}
+
+	// Placeholder SG553 paint material (Valve's M14 has no model yet).
+	PaintableMaterials
+	{
+		"material0"
+		{
+			"materialpath"				"materials/models/weapons/v_models/rif_sg553/rif_sg553.vmt"
+			"basetexturesize"			"2048"
+			"phongexponenttexturesize"	"512"
+			"weaponlength"				"36.341801"
+			"uvscale"					"0.809"
+		}
+	}
+}
