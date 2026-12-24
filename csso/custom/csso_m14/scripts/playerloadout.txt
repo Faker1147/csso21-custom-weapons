@@ -147,6 +147,11 @@
 			"name"							"#CStrike_WPNHUD_Minigun"
 			"description"					"#CStrike_BuyMenu_Description_Minigun"
 		}
+		"rpg"
+		{
+			"name"							"#CStrike_WPNHUD_RPG"
+			"description"					"#CStrike_BuyMenu_Description_RPG"
+		}
 //		"shield"
 //		{
 //			"name"							"#CStrike_WPNHUD_Shield"

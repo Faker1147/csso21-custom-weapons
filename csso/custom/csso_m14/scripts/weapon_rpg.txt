@@ -1,0 +1,148 @@
+// RPG-7 -- custom rocket launcher for Counter-Strike: Source Offensive 2.1
+//
+// Design reference: Call of Duty: Modern Warfare II (2022) "RPG-7" (internal id
+// la_rpapa7, Launcher class, unlock Level 32, single-shot, 1 rocket in the tube).
+//
+// MWII (2022) only publishes the launcher's class / fire mode / magazine size;
+// Treyarch/Infinity Ward do not release damage, blast radius, reload, projectile
+// speed, movement or reserve-ammo numbers. Everything else therefore follows
+// CSSO 2.1's own single-shot heavy baseline (AWP) plus the classic CoD RPG-7
+// figures that are public for the earlier Modern Warfare titles (MW3 2011 /
+// CoD4 reload 3.29 s, MW 2019 direct damage 275, 1+1 ammo). Every value that
+// is not from MWII (2022) is marked as a placeholder below.
+//
+// SCRIPT-ONLY APPROXIMATION: CSSO 2.1's WeaponData has no rocket entity, no
+// projectile speed, no blast radius and no splash-damage key (verified against
+// every key in bin/win32/server.dll). The RPG is therefore a single-shot,
+// ultra-high direct-hit weapon with a long cycle time, heavy recoil and muzzle
+// smoke -- effectively a very large single-shot rifle. There is no explosion,
+// no area damage and no back-blast.
+//
+// No RPG model/sounds exist in CSSO 2.1. The stock AWP (long single-shot weapon
+// with a scope and a bolt cycle) is reused as the visual/animation/sound
+// placeholder.
+
+WeaponData
+{
+	// Movement: heavy launcher, slower than the AWP (200). Placeholder.
+	"MaxPlayerSpeed"					"190"
+	"AttackMoveSpeedFactor"				"0.5"
+	// CSSO has no "Launcher" weapon type; "Rifle" is the closest primary type.
+	// Buy category is controlled by playerloadout.txt (Heavy).
+	"WeaponType"						"Rifle"
+	"FullAuto"							"0"
+	"Team"								"ANY"
+
+	// Price: top-tier single-shot heavy weapon, between AWP ($4750) and
+	// MINIGUN ($6000). Placeholder. Kill award follows the AWP ($100).
+	"WeaponPrice"						"5000"
+	"KillAward"							"100"
+	"AvailableInGunGameRandom"			"0"
+
+	// A direct hit should kill through armor at any range (MW 2019 direct
+	// damage 275, MW3 2011 direct hit 1000). 300 x 2.0 armor ratio does that
+	// even on limb hits. Placeholder.
+	"WeaponArmorRatio"					"2.0"
+	"CrosshairMinDistance"				"6"
+	"CrosshairDeltaDistance"			"3"
+
+	// Placeholder visual/audio assets: CSSO AWP.
+	"PlayerAnimationExtension"			"awp"
+	"MuzzleFlashEffect1stPerson"		"weapon_muzzle_flash_awp"
+	"MuzzleFlashEffect3rdPerson"		"weapon_muzzle_flash_awp"
+	"TracerEffect"						"weapon_tracers_rifle"
+	"TracerFrequency"					"1"
+	"HeatEffect"						"weapon_muzzle_smoke"
+	"HeatPerShot"						"3.0"
+	"AddonScale"						"0.9"
+	"AddonLocation"						"primary_sniper"
+
+	// Weapon characteristics:
+	// A rocket does not penetrate walls -> Penetration 0.0 (same as the stock
+	// snowball / smoke grenade entries).
+	"Penetration"						"0.0"
+	"Damage"							"300"
+	"Range"								"8192.0"
+	// Source falloff is exponential; 0.99 is the flattest stock value and keeps
+	// the direct-hit kill at any practical range.
+	"RangeModifier"						"0.99"
+	"Bullets"							"1"
+	// Single-shot. CycleTime 3.29 s is the public CoD RPG-7 reload time
+	// (MW3 2011 / CoD4 3.292 s) and doubles as the reload cadence of the
+	// 1-round tube. Placeholder.
+	"CycleTime"							"3.29"
+	"TimeToIdle"						"2.0"
+	"IdleInterval"						"60.0"
+
+	// Accuracy: unguided shoulder-fired rocket, loose hip-fire cone.
+	// Placeholder values around the stock AWP / shotgun baseline.
+	"Spread"							"0.002000"
+	"InaccuracyCrouch"					"0.010000"
+	"InaccuracyStand"					"0.013000"
+	"InaccuracyJump"					"0.250000"
+	"InaccuracyJumpInitial"				"0.150000"
+	"InaccuracyLand"					"0.000400"
+	"InaccuracyLadder"					"0.140000"
+	"InaccuracyFire"					"0.060000"
+	"InaccuracyMove"					"0.180000"
+	// Huge single-shot kick, random horizontal angle.
+	"RecoilAngle"						"0.000000"
+	"RecoilAngleVariance"				"20.00000"
+	"RecoilMagnitude"					"300.0000"
+	"RecoilMagnitudeVariance"			"40.00000"
+	// 7 = RPG-7.
+	"RecoilSeed"						"7"
+
+	"RecoveryTimeCrouch"				"0.450000"
+	"RecoveryTimeStand"					"0.600000"
+	"RecoveryTransitionStartBullet"		"2"
+	"RecoveryTransitionEndBullet"		"5"
+
+	// A rocket has no headshot bonus.
+	"HeadshotMultiplier"				"1.0"
+	"FlinchVelocityModifierLarge"		"0.4"
+	"FlinchVelocityModifierSmall"		"0.5"
+
+	// MWII (2022): 1 rocket in the tube. Reserve is a placeholder (1 loaded +
+	// 3 spare = 4 rockets), counted in rounds so MagazinesMax is omitted.
+	"ReserveAmmoMax"					"3"
+
+	// Weapon data is loaded by both the Game and Client DLLs.
+	"printname"							"#CStrike_WPNHUD_RPG"
+	"viewmodel"							"models/weapons/v_snip_awp.mdl"
+	"playermodel"						"models/weapons/w_snip_awp.mdl"
+	"MagazineModel"						"models/weapons/w_snip_awp_mag.mdl"
+	"nametagmodel"						"models/weapons/shared/nametag.mdl"
+	"stattrakmodel"						"models/weapons/shared/stattrak.mdl"
+	"anim_prefix"						"anim"
+	// Primary inventory slot (bucket 0), Heavy category.
+	"bucket"							"0"
+	"bucket_position"					"0"
+	"clip_size"							"1"
+	"primary_ammo"						"BULLET_PLAYER_338MAG"
+	"secondary_ammo"					"None"
+	"weight"							"40"
+	"item_flags"						"0"
+
+	// Placeholder gunfire: CSSO AWP.
+	SoundData
+	{
+		"empty"							"Default.ClipEmpty_Rifle"
+		"single_shot"					"Weapon_AWP.Single"
+		"nearly_empty"					"Default.NearlyEmpty"
+	}
+
+	// Placeholder AWP paintable material for skins.
+	PaintableMaterials
+	{
+		"material0"
+		{
+			"materialpath"				"materials/models/weapons/v_models/snip_awp/snip_awp.vmt"
+			"basetexturesize"			"2048"
+			"phongexponenttexturesize"	"512"
+			"basetextureoverride"		"1"
+			"weaponlength"				"53.803902"
+			"uvscale"					"1.029"
+		}
+	}
+}

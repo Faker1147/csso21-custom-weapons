@@ -70,6 +70,7 @@
 	"weapon_cs_base"			"weapon_p250"
 	"weapon_cs_base"			"weapon_p90"
 	"weapon_revolver"			"weapon_revolver"
+	"weapon_cs_base"			"weapon_rpg"
 	"weapon_cs_base"			"weapon_sawedoff"
 	"weapon_cs_base"			"weapon_scar20"
 	"weapon_cs_base"			"weapon_shorty"
