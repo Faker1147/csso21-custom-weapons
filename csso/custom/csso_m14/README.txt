@@ -29,7 +29,7 @@ T/CT 各设置一次。本机 cfg\loadout.txt 已把双方 Heavy 的 m249 换成
 MINIGUN 的数据来源、字段对照与占位说明见 数据来源与字段对照_MINIGUN.md。
 RPG-7 的数据来源、字段对照与占位说明见 数据来源与字段对照_RPG.md。
 
-RPG-7 独立火箭弹（SourceMod 插件 csso_rpg_straight 2.0.0）：
+RPG-7 独立火箭弹（SourceMod 插件 csso_rpg_straight 2.0.1）：
   插件 csso_rpg_straight.smx 已装在 csso/addons/sourcemod/plugins/，配置在
   csso/cfg/sourcemod/csso_rpg_straight.cfg，火箭弹开关/模型在
   csso/addons/sourcemod/configs/csso_rpg_rocket.cfg（ROCKET_MODEL 1）。
@@ -39,6 +39,8 @@ RPG-7 独立火箭弹（SourceMod 插件 csso_rpg_straight 2.0.0）：
   custom/csso_m14/materials/models/weapons/rpg_rocket/）。
   火箭弹沿视线以 2500 单位/秒直线飞行，无重力、无反弹，首次碰到墙/玩家立即爆炸，
   爆炸用独立的 env_explosion（伤害 300、半径 1024，不读手雷数据）；开火后发射筒消耗。
+  2.0.1 修复开火后瞬间原地爆炸：弹道检测改为排除投掷者本人与火箭弹自身实体，
+  且发射点会自动前移到玩家碰撞盒之外。
   常用指令：sm_rpg_straight_speed <速度>、sm_rpg_straight_radius <半径>、sm_rpg_straight_damage <伤害>、
   sm_rpg_straight_fuse <秒>、sm_rpg_straight_impact 0/1、sm_rpg_straight_enabled 0/1；
   进游戏用 sm plugins list 确认 CSSO RPG Straight Rocket 已加载。

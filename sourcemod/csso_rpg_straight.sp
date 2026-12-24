@@ -41,7 +41,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-#define PLUGIN_VERSION "2.0.0"
+#define PLUGIN_VERSION "2.0.1"
 
 #define MAX_ENTITIES 4096
 #define MAX_ROCKETS 64
@@ -71,6 +71,11 @@ float g_fDir[MAX_ROCKETS][3];
 float g_fPos[MAX_ROCKETS][3];
 float g_fSpeed[MAX_ROCKETS];
 float g_fSpawnTime[MAX_ROCKETS];
+
+// The trace filter runs with an "any" payload, so the rocket being tested is
+// passed to it here to keep the rocket from hitting its own info_target.
+int g_iTraceRocketEnt = 0;
+int g_iTraceRocketOwner = 0;
 
 // Time of the last RPG shot per client, so a stray HE grenade spawned by the
 // same throw can be identified and removed.
@@ -325,6 +330,10 @@ public void Frame_LaunchRocket(any data)
 	// rocket is the only projectile in the air.
 	RemoveGrenade(grenadeEnt, client);
 
+	// The rocket starts where the player is aiming, just in front of the eyes.
+	// The step per frame is small (about 38 units at 66 tick), so the launch
+	// point must already be outside the thrower's hitboxes: otherwise the very
+	// first trace hits the player who fired and the rocket explodes at once.
 	float eye[3], ang[3], dir[3];
 	GetClientEyePosition(client, eye);
 	GetClientEyeAngles(client, ang);
@@ -335,11 +344,98 @@ public void Frame_LaunchRocket(any data)
 	start[0] = eye[0] + dir[0] * 16.0;
 	start[1] = eye[1] + dir[1] * 16.0;
 	start[2] = eye[2] + dir[2] * 16.0;
+	FindClearLaunchPoint(client, start, dir);
 
 	SpawnRocket(client, start, dir);
 	ConsumeLauncher(client);
 
 	g_fRpgShotTime[client] = 0.0;
+}
+
+// Move the launch point forward along dir until it is outside the thrower's
+// hitboxes and not inside a solid brush. Writes the resulting point back into
+// launchPos. If the player is squeezed against a wall, the last point that is
+// clear of themselves is used; the normal per-frame world trace then detonates
+// the rocket at the wall on its first step.
+void FindClearLaunchPoint(int client, float launchPos[3], const float dir[3])
+{
+	float p[3];
+	p[0] = launchPos[0];
+	p[1] = launchPos[1];
+	p[2] = launchPos[2];
+
+	float lastClear[3];
+	lastClear[0] = p[0];
+	lastClear[1] = p[1];
+	lastClear[2] = p[2];
+	bool foundClear = false;
+
+	// Zero-size hull used only to ask "is this point inside a solid brush?"
+	float vecHullMin[3] = { 0.0, 0.0, 0.0 };
+	float vecHullMax[3] = { 0.0, 0.0, 0.0 };
+
+	g_iTraceRocketEnt = 0;
+	g_iTraceRocketOwner = client;
+
+	for (int i = 0; i < 64; i++)
+	{
+		// Player hitbox check: we want this to NOT hit anyone (in particular
+		// the thrower, who is the only client allowed by the filter). A hit
+		// that lands within 10 units means the point p is still inside the
+		// thrower's hitbox.
+		Handle tr = TR_TraceRayFilterEx(p, dir, MASK_PLAYERSOLID, RayType_Infinite, TraceFilter_LaunchPlayer, client);
+		bool hitPlayer = false;
+		if (TR_DidHit(tr) && !TR_StartSolid(tr))
+		{
+			float cp[3];
+			TR_GetEndPosition(cp, tr);
+			hitPlayer = (GetVectorDistance(p, cp) <= 10.0);
+		}
+		CloseHandle(tr);
+
+		// World check: the point must not be inside a solid brush. A
+		// zero-length hull trace starting inside a brush reports StartSolid.
+		TR_TraceHull(p, p, vecHullMin, vecHullMax, MASK_SOLID_BRUSHONLY);
+		bool inWorld = TR_StartSolid();
+
+		if (!hitPlayer && !inWorld)
+		{
+			lastClear[0] = p[0];
+			lastClear[1] = p[1];
+			lastClear[2] = p[2];
+			foundClear = true;
+			break;
+		}
+
+		p[0] += dir[0] * 4.0;
+		p[1] += dir[1] * 4.0;
+		p[2] += dir[2] * 4.0;
+	}
+
+	g_iTraceRocketOwner = 0;
+
+	if (!foundClear)
+	{
+		// No clear point (should not happen); fall back to the eye position.
+		lastClear[0] = launchPos[0];
+		lastClear[1] = launchPos[1];
+		lastClear[2] = launchPos[2];
+	}
+
+	launchPos[0] = lastClear[0];
+	launchPos[1] = lastClear[1];
+	launchPos[2] = lastClear[2];
+}
+
+// Only the thrower is tested here, so we can move the launch point out of
+// their own hitboxes without caring about walls.
+public bool TraceFilter_LaunchPlayer(int entity, int contentsMask, any data)
+{
+	if (entity <= 0)
+	{
+		return false;
+	}
+	return entity == view_as<int>(data);
 }
 
 void RemoveGrenade(int grenadeEnt, int client)
@@ -540,14 +636,19 @@ public void OnGameFrame()
 		endPos[2] = start[2] + g_fDir[i][2] * step;
 
 		bool blocked = false;
+		float hitPos[3];
+		hitPos[0] = endPos[0];
+		hitPos[1] = endPos[1];
+		hitPos[2] = endPos[2];
 		if (g_cvImpact.BoolValue)
 		{
-			blocked = TraceSegment(start, endPos, endPos);
+			// Pass separate in/out arrays: hitPos is not aliased with endPos.
+			blocked = TraceSegment(i, start, endPos, hitPos);
 		}
 
 		if (blocked)
 		{
-			DetonateRocket(i, endPos);
+			DetonateRocket(i, hitPos);
 			continue;
 		}
 
@@ -564,8 +665,17 @@ public void OnGameFrame()
 
 // Trace from start to end. Returns true if a solid hit occurred and writes the
 // hit point into hitOut. Players are included in the hit test as well.
-bool TraceSegment(const float start[3], const float end[3], float hitOut[3])
+// hitOut must be a different array from start/end.
+bool TraceSegment(int slot, const float start[3], const float end[3], float hitOut[3])
 {
+	hitOut[0] = end[0];
+	hitOut[1] = end[1];
+	hitOut[2] = end[2];
+
+	// World geometry and solid brushes. A trace that starts inside a brush
+	// reports StartSolid and is skipped; the rocket is then out of the brush
+	// on the next frame (FindClearLaunchPoint already avoids spawning inside
+	// a brush).
 	TR_TraceRay(start, end, MASK_SOLID_BRUSHONLY, RayType_EndPoint);
 	if (TR_DidHit())
 	{
@@ -576,7 +686,9 @@ bool TraceSegment(const float start[3], const float end[3], float hitOut[3])
 		}
 	}
 
-	// Players / characters: a ray through their hitboxes.
+	// Players / characters: a ray through their hitboxes. The filter excludes
+	// the thrower, the rocket entity itself and everything that is not a live
+	// player, so the rocket can never detonate on its own world or its owner.
 	float d[3];
 	d[0] = end[0] - start[0];
 	d[1] = end[1] - start[1];
@@ -590,6 +702,9 @@ bool TraceSegment(const float start[3], const float end[3], float hitOut[3])
 	d[1] /= len;
 	d[2] /= len;
 
+	g_iTraceRocketEnt = g_iRocketEnt[slot];
+	g_iTraceRocketOwner = g_iRocketOwner[slot];
+
 	Handle tr = TR_TraceRayFilterEx(start, d, MASK_PLAYERSOLID, RayType_Infinite, TraceFilter_Rocket);
 	bool hit = false;
 	if (TR_DidHit(tr))
@@ -602,6 +717,9 @@ bool TraceSegment(const float start[3], const float end[3], float hitOut[3])
 		}
 	}
 	CloseHandle(tr);
+
+	g_iTraceRocketEnt = 0;
+	g_iTraceRocketOwner = 0;
 	return hit;
 }
 
@@ -612,14 +730,27 @@ public bool TraceFilter_Rocket(int entity, int contentsMask, any data)
 		return true; // world
 	}
 
-	// Only players and solid props block the rocket; everything else is
-	// ignored so the rocket cannot detonate on its own entity or triggers.
+	// Never hit the rocket entity itself (it is an info_target carried by
+	// the rocket, so it travels with the rocket and would otherwise block
+	// every step).
+	if (entity == g_iTraceRocketEnt)
+	{
+		return false;
+	}
+
+	// Only live players block the rocket, and the thrower who fired it is
+	// excluded so the launch can never detonate on the shooter.
 	if (entity >= 1 && entity <= MaxClients)
 	{
+		if (entity == g_iTraceRocketOwner)
+		{
+			return false;
+		}
 		return IsClientInGame(entity) && IsPlayerAlive(entity);
 	}
 
-	return true;
+	// Other entities (props, weapons, env_explosion, ...) are ignored.
+	return false;
 }
 
 void DetonateRocket(int slot, const float pos[3])

@@ -57,7 +57,7 @@
   这样飞出去的弹丸与第三人称手里拿的都是真实手榴弹（`w_eq_hegrenade.mdl`）。
 - **无尾焰背喷 / 无火箭拖尾**：脚本层没有对应挂点与特效字段。
 
-## SourceMod 插件：独立火箭弹（csso_rpg_straight 2.0.0）
+## SourceMod 插件：独立火箭弹（csso_rpg_straight 2.0.1）
 
 脚本层改不了手榴弹的物理（重力、弹跳、引信），而且 RPG 的伤害 / 半径本来跟着手雷的 `WeaponData` 走。
 所以另配了一个 SourceMod 插件：RPG-7 开火时**不发射手榴弹**，改由插件生成一枚独立的火箭弹实体。
@@ -77,12 +77,23 @@
 2. 下一帧，把发射器自己抛出的 `hegrenade_projectile` 实体**移除**（`RemoveEntity`），在玩家眼前 16 单位处生成
    一枚 `info_target` 实体，挂上 HL2 火箭弹模型（长轴 +Y、弹头朝 +Y，朝向自动对准飞行方向），并设为
    `MOVETYPE_NONE` / 无重力 / `SOLID_NONE`（纯视觉，不挡人也不挡子弹）。
-3. 每帧沿视线方向直线步进 `sm_rpg_straight_speed × tick间隔`（默认 2500 单位/秒），无重力、无反弹。
-4. 每帧对这一步的线段做射线扫描：碰到世界 / 玩家 / 实体即在该点引爆；`sm_rpg_straight_impact 0`
+3. 发射点安全化：`FindClearLaunchPoint` 沿视线以 4 单位步进、最多 64 次，直到该点既不在投掷者自己的碰撞盒里、
+   也不在世界固体笔刷内；仍无处可站（贴墙）时退回最后一个可用点。避免火箭出生在玩家体内、第一步就炸自己。
+4. 每帧沿视线方向直线步进 `sm_rpg_straight_speed × tick间隔`（默认 2500 单位/秒），无重力、无反弹。
+5. 每帧对这一步的线段做射线扫描：碰到世界 / 活玩家即在该点引爆；`sm_rpg_straight_impact 0`
    则直接穿过。超过 `sm_rpg_straight_fuse`（默认 8 秒）未命中则自爆。
-5. 爆炸 = 独立的 `env_explosion`，`m_iMagnitude = sm_rpg_straight_damage`（300）、
+6. 爆炸 = 独立的 `env_explosion`，`m_iMagnitude = sm_rpg_straight_damage`（300）、
    `m_iRadiusOverride = sm_rpg_straight_radius`（1024），**不再读手雷的 WeaponData**。
-6. 开火后消耗发射筒（`RemovePlayerItem` + `RemoveEntity`），一发消耗一把，需重新购买。
+7. 开火后消耗发射筒（`RemovePlayerItem` + `RemoveEntity`），一发消耗一把，需重新购买。
+
+2.0.1 修复「开火后瞬间原地爆炸」（三处根因）：
+
+- 射线过滤 `TraceFilter_Rocket` 原先对玩家只排除已死亡者，**没有排除投掷者本人**；火箭弹出生在玩家眼前
+  16 单位，仍在自身碰撞盒内，第一帧就命中自己 → 改为排除投掷者与火箭弹 `info_target` 自身，并对非玩家
+  实体一律不阻挡。
+- `OnGameFrame` 原来调用 `TraceSegment(start, endPos, endPos)`，终点与命中输出是同一个数组，读写互相覆盖
+  → 改为独立的 `hitPos`，函数内部先拷贝再写回，并同时把槽位/投掷者传给过滤函数。
+- 发射点改为 `FindClearLaunchPoint` 自动前移：起点从玩家碰撞盒内移到盒外，同时保证不在固体笔刷里。
 
 | ConVar | 默认值 | 说明 |
 | --- | --- | --- |
