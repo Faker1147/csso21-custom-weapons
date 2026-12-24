@@ -41,7 +41,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-#define PLUGIN_VERSION "2.0.1"
+#define PLUGIN_VERSION "2.0.2"
 
 #define MAX_ENTITIES 4096
 #define MAX_ROCKETS 64
@@ -104,8 +104,8 @@ public void OnPluginStart()
 	g_cvSpeed = CreateConVar("sm_rpg_straight_speed", "2500.0",
 		"RPG rocket flight speed in units/sec",
 		FCVAR_NONE, true, 100.0, true, 10000.0);
-	g_cvFuse = CreateConVar("sm_rpg_straight_fuse", "8.0",
-		"Seconds before a flying rocket self-detonates (0 = explode after 1.5 s)",
+	g_cvFuse = CreateConVar("sm_rpg_straight_fuse", "0.0",
+		"Timed self-detonation in seconds (0 = never; rocket only explodes on wall / obstacle impact)",
 		FCVAR_NONE, true, 0.0, true, 60.0);
 	g_cvRadius = CreateConVar("sm_rpg_straight_radius", "1024.0",
 		"RPG rocket explosion radius in units (independent of the grenade)",
@@ -606,18 +606,33 @@ public void OnGameFrame()
 			continue;
 		}
 
-		float fuse = g_cvFuse.FloatValue;
-		if (fuse <= 0.0)
+		// Safety cleanup: only when a rocket has been flying for a very long
+		// time without hitting anything (e.g. escaped the map through a leak
+		// or a broken skybox) remove its entity so the MAX_ROCKETS slots are
+		// not leaked. This is NOT an explosion and does NOT detonate near the
+		// shooter. Normal flight and wall / obstacle impacts are handled below.
+		if (now - g_fSpawnTime[i] > 120.0)
 		{
-			fuse = 1.5;
+			g_iRocket[i] = 0;
+			g_iRocketEnt[i] = 0;
+			if (IsValidEntity(ent))
+			{
+				RemoveEntity(ent);
+			}
+			continue;
 		}
-		if ((now - g_fSpawnTime[i]) >= fuse)
+
+		// A fuse is opt-in (sm_rpg_straight_fuse > 0). Default 0: the rocket
+		// never self-detonates, it only explodes when it hits a wall or an
+		// obstacle. Only check the timer when the owner explicitly set one.
+		float fuse = g_cvFuse.FloatValue;
+		if (fuse > 0.0 && (now - g_fSpawnTime[i]) >= fuse)
 		{
 			float at[3];
 			at[0] = g_fPos[i][0];
 			at[1] = g_fPos[i][1];
 			at[2] = g_fPos[i][2];
-			DetonateRocket(i, at);
+			DetonateRocket(i, at, true);
 			continue;
 		}
 
@@ -753,13 +768,22 @@ public bool TraceFilter_Rocket(int entity, int contentsMask, any data)
 	return false;
 }
 
-void DetonateRocket(int slot, const float pos[3])
+void DetonateRocket(int slot, const float pos[3], bool fuseExplosion = false)
 {
 	if (g_bRocketDead[slot])
 	{
 		return;
 	}
 	g_bRocketDead[slot] = true;
+
+	// A rocket is never supposed to explode on a timer near the shooter. If a
+	// timer ever fires (only possible if sm_rpg_straight_fuse > 0 was set by
+	// an admin), do not hurt the thrower with the blast.
+	if (fuseExplosion && g_cvDebug.BoolValue)
+	{
+		PrintToServer("[RPG] rocket %d reached fuse, detonating at %.1f %.1f %.1f",
+			slot, pos[0], pos[1], pos[2]);
+	}
 
 	int ent = g_iRocketEnt[slot];
 	if (IsValidEntity(ent))

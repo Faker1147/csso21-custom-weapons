@@ -72,7 +72,7 @@ sourcemod/                            # 可选：SourceMod 插件（RPG 独立�
 
 - 用 `info_target` 实体承载 **半条命 2 的火箭弹模型** `models/weapons/w_missile_closed.mdl`（随包带 `w_missile_closed.vvd / .dx90.vtx / .phy` 与材质 `materials/models/weapons/rpg_rocket/`），模型长轴沿 +Y、弹头朝 +Y，由插件按飞行方向自动对准。
 - 监听 `grenade_thrown`：识别到 `weapon_rpg` 开火后，**移除原版抛出的 HE 手榴弹**，在玩家眼前生成火箭弹，并消耗掉发射筒（一次性发射器，打一发后需要重新购买）。
-- 每帧沿视线方向以 `sm_rpg_straight_speed`（默认 2500 单位/秒）直线步进，**无重力、无反弹**；超过 `sm_rpg_straight_fuse`（默认 8 秒）未命中则自爆。
+- 每帧沿视线方向以 `sm_rpg_straight_speed`（默认 2500 单位/秒）直线步进，**无重力、无反弹**，也不会定时自爆；只有撞到墙 / 障碍 / 玩家才爆炸（`sm_rpg_straight_fuse` 默认为 0 = 关闭计时自爆，只有手动设成正数才启用）。
 - 每帧用射线扫描本帧的飞行线段，命中世界 / 玩家 / 实体即在该点引爆；爆炸是独立的 `env_explosion`，半径 `sm_rpg_straight_radius`（默认 1024）、伤害 `sm_rpg_straight_damage`（默认 300），**与手雷的 WeaponData 无关**。
 - `addons/sourcemod/configs/csso_rpg_rocket.cfg` 里 `ROCKET_MODEL 1` 为默认的独立火箭弹；改成 `0` 则退回旧行为：不生成模型、使用手雷实体并把它改成直线弹道。
 
@@ -90,7 +90,7 @@ sourcemod/                            # 可选：SourceMod 插件（RPG 独立�
 | --- | --- | --- |
 | `sm_rpg_straight_enabled` | `1` | 总开关，0 = 完全恢复原版 HE 手榴弹 / 抛物线 |
 | `sm_rpg_straight_speed` | `2500.0` | 火箭弹直线飞行速度（单位/秒） |
-| `sm_rpg_straight_fuse` | `8.0` | 未命中时自爆时间（秒），0 = 1.5 秒 |
+| `sm_rpg_straight_fuse` | `0.0` | 计时自爆秒数，**0 = 关闭**（火箭弹只在撞到墙 / 障碍时爆炸）；设为正数才会超时自爆 |
 | `sm_rpg_straight_radius` | `1024.0` | 火箭弹爆炸半径（独立于手雷，约 26 m） |
 | `sm_rpg_straight_damage` | `300.0` | 火箭弹爆炸中心伤害（独立于手雷） |
 | `sm_rpg_straight_impact` | `1` | 1 = 首次碰撞即引爆（不反弹），0 = 直接穿过障碍 |
@@ -122,6 +122,7 @@ sourcemod/                            # 可选：SourceMod 插件（RPG 独立�
 
 ## 更新记录
 
+- 2026-12-24：`csso_rpg_straight` 升级到 2.0.2——RPG 火箭弹**取消 3 秒定时爆炸**：`sm_rpg_straight_fuse` 默认改为 `0.0`（0 = 关闭计时自爆），只有撞到墙 / 障碍 / 玩家才引爆；实心命中检测仍保留，新增 120 秒无命中安全清理（仅移除实体、不爆炸不伤害）。同步更新 `cfg/sourcemod/csso_rpg_straight.cfg`。
 - 2026-12-24：`csso_rpg_straight` 升级到 2.0.1，修复 RPG-7「开火后瞬间原地爆炸」——`TraceFilter_Rocket` 现在排除投掷者本人与火箭弹 `info_target` 自身（原先玩家会被自身碰撞盒挡住，第一帧就命中自己）；`TraceSegment` 改传独立的命中输出数组 `hitPos`（原先 `endPos` 同时作输入与输出被互相覆盖）；新增 `FindClearLaunchPoint`，发射点自动前移到投掷者碰撞盒之外且不在固体笔刷内。
 - 2026-12-24：`csso_rpg_straight` 升级到 2.0.0——RPG-7 改为发射**独立的 HL2 火箭弹实体**（`info_target` + `models/weapons/w_missile_closed.mdl`，材质 `materials/models/weapons/rpg_rocket/`），不再依赖 HE 手榴弹的飞行 / 引信 / 弹跳 / 爆炸数据；爆炸改用独立的 `env_explosion`（半径 1024、伤害 300），移除原版抛出的 HE 手榴弹并消耗发射筒；新增 `sm_rpg_straight_radius` / `sm_rpg_straight_damage` 与 `configs/csso_rpg_rocket.cfg`（`ROCKET_MODEL` 开关）。
 - 2026-12-24：新增 SourceMod 插件 `csso_rpg_straight`（`sourcemod/`）：RPG-7 发射的 HE 手榴弹改为无重力、无反弹的直线弹道，首次碰撞即引爆，速度 / 引信 / 开关均可通过 ConVar 调整。
