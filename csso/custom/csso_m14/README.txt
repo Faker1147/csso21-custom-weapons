@@ -28,3 +28,10 @@ T/CT 各设置一次。本机 cfg\loadout.txt 已把双方 Heavy 的 m249 换成
 
 MINIGUN 的数据来源、字段对照与占位说明见 数据来源与字段对照_MINIGUN.md。
 RPG-7 的数据来源、字段对照与占位说明见 数据来源与字段对照_RPG.md。
+
+RPG-7 直线无反弹弹道（SourceMod 插件）：
+  插件 csso_rpg_straight.smx 已装在 csso/addons/sourcemod/plugins/，配置在
+  csso/cfg/sourcemod/csso_rpg_straight.cfg。加载后 RPG 发射的 HE 手榴弹不再受重力下坠、
+  不再弹跳：沿视线以 2500 单位/秒直线飞行，首次碰到墙 / 玩家立即在命中点爆炸（伤害 300、半径 1024）。
+  常用指令：sm_rpg_straight_speed <速度>、sm_rpg_straight_fuse <秒>、sm_rpg_straight_impact 0/1、
+  sm_rpg_straight_enabled 0/1；进游戏用 sm plugins list 确认 CSSO RPG Straight Rocket 已加载。

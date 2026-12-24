@@ -20,6 +20,14 @@
 //     max 1 per player), so one purchase = one live grenade and the launcher is
 //     consumed after firing (ITEM_FLAG_EXHAUSTIBLE), like a disposable tube.
 //
+// OPTIONAL SOURCEMOD BOOST (addons/sourcemod/plugins/csso_rpg_straight.smx):
+//   Stock grenades arc, bounce and explode on a short fuse. With the
+//   csso_rpg_straight SourceMod plugin loaded, a grenade thrown by weapon_rpg
+//   is re-launched along the player's view direction at sm_rpg_straight_speed
+//   (2500 u/s) with gravity removed and velocity locked every 50 ms, and it
+//   detonates on its first impact instead of bouncing. ThrowVelocity below is
+//   only the fallback when that plugin is not loaded.
+//
 // MWII (2022) only publishes the launcher's class / fire mode / magazine size;
 // damage, blast radius, reload and movement figures are placeholders taken from
 // the stock HE grenade (explosion model) and CSSO's heavy single-shot baseline.

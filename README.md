@@ -54,7 +54,36 @@ csso/custom/csso_m14/
 ├── 数据来源与字段对照_双发短喷.md    # Shorty 字段逐项对照
 ├── 数据来源与字段对照_MINIGUN.md     # MINIGUN 设计依据与字段对照
 └── 数据来源与字段对照_RPG.md         # RPG-7 设计依据与字段对照
+
+sourcemod/                            # 可选：SourceMod 插件（RPG 直线无反弹弹道）
+├── csso_rpg_straight.sp              # SourcePawn 源码
+├── csso_rpg_straight.smx             # 编译产物（SourceMod 1.13）
+└── csso_rpg_straight.cfg             # 默认配置（放到 csso/cfg/sourcemod/）
 ```
+
+## SourceMod 插件：RPG 直线无反弹弹道（可选）
+
+脚本层改不了手榴弹的物理（重力、弹跳、引信），所以另配了一个 SourceMod 插件 `csso_rpg_straight`，把 RPG-7 发射的 HE 手榴弹改成火箭弹式弹道：
+
+- 监听 `grenade_thrown` 事件，只处理 `weapon_rpg` 投出的 `hegrenade_projectile`（普通 HE 手榴弹不受影响）。
+- 下一帧把弹丸移到玩家眼前并沿视线方向以 `sm_rpg_straight_speed`（默认 2500 单位/秒）射出，`SetEntityGravity(0)` 去重力，每 0.05 秒重写一次速度，保证**全程匀速直线**。
+- 引信延长到 `sm_rpg_straight_fuse`（默认 8 秒），不会半空提前爆炸。
+- `SDKHook_StartTouch` 监听首次碰撞：碰到世界 / 玩家 / 实体立即停在命中点并引爆，**不反弹**；爆炸仍按 `weapon_rpg.txt` 的 `Damage 300`、`Range 1024` 结算真实范围伤害。
+
+安装（需要游戏目录已装好 SourceMod，即 `csso/addons/` 下有 `metamod` 与 `sourcemod`）：
+
+1. 把 `sourcemod/csso_rpg_straight.smx` 复制到 `csso/addons/sourcemod/plugins/`。
+2. 把 `sourcemod/csso_rpg_straight.sp` 复制到 `csso/addons/sourcemod/scripting/`（想自己改代码时用）。
+3. 把 `sourcemod/csso_rpg_straight.cfg` 复制到 `csso/cfg/sourcemod/`（不复制也行，首次加载会自动生成默认配置）。
+4. 进游戏后在控制台 `sm plugins list` 应能看到 `CSSO RPG Straight Rocket`。
+
+| ConVar | 默认值 | 说明 |
+| --- | --- | --- |
+| `sm_rpg_straight_enabled` | `1` | 总开关，0 = 恢复原版手雷抛物线 / 弹跳 |
+| `sm_rpg_straight_speed` | `2500.0` | 直线飞行速度（单位/秒） |
+| `sm_rpg_straight_fuse` | `8.0` | 未命中时自爆时间（秒），0 = 原版约 1.5 秒引信 |
+| `sm_rpg_straight_impact` | `1` | 1 = 首次碰撞即引爆（不反弹），0 = 保留弹跳 |
+| `sm_rpg_straight_debug` | `0` | 1 = 服务器控制台打印发射 / 命中日志 |
 
 ## 文档
 
@@ -82,6 +111,7 @@ csso/custom/csso_m14/
 
 ## 更新记录
 
+- 2026-12-24：新增 SourceMod 插件 `csso_rpg_straight`（`sourcemod/`）：RPG-7 发射的 HE 手榴弹改为无重力、无反弹的直线弹道，首次碰撞即引爆，速度 / 引信 / 开关均可通过 ConVar 调整。
 - 2026-12-24：加强 RPG-7 爆炸：`Damage` 160 → 300、`Range`（爆炸半径）350 → 1024 单位（约 26 m，原版 HE 手榴弹的约 3 倍）；同步更新 `weapon_rpg.txt` 注释、`README.txt`、仓库 README 与 `数据来源与字段对照_RPG.md`。
 - 2026-12-24：RPG-7 改为发射**真实 HE 手榴弹**：`weapon_manifest.txt` 中 `weapon_rpg` 的基类由 `weapon_cs_base` 改为 `weapon_hegrenade`，`weapon_rpg.txt` 重写为手雷类脚本（`WeaponType "Grenade"`、`AMMO_TYPE_HEGRENADE`、`ThrowVelocity 2200`、`Damage 160`、`Range 350`、`ITEM_FLAG_EXHAUSTIBLE`，`playermodel` 改用 `w_eq_hegrenade.mdl`，音效改用原版手榴弹投掷 / 弹跳 / 爆炸），价格下调为 $3000；三语购买描述与 `数据来源与字段对照_RPG.md`、README 同步更新。现为单发消耗：每次购买 1 枚手榴弹。
 - 2026-12-24：新增第四把武器 **RPG-7**（Heavy，$5000）。设计数据来自 COD MWII 2022 的 RPG-7，纯脚本近似实现单发直击高伤害火箭筒；新增 `weapon_rpg.txt`、`rpg.svg`、三语令牌 `CStrike_WPNHUD_RPG` / `CStrike_BuyMenu_Description_RPG`，注册进 manifest / playerloadout，本机 `cfg/loadout.txt` 把双方 Heavy 的 `m249` 换成 `rpg`；数据来源与占位说明见 `数据来源与字段对照_RPG.md`。
