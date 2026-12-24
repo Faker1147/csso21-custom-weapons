@@ -11,7 +11,7 @@
 | **M14** | 主武器 / Rifles | $4100 | 半自动，115 伤害，4.0× 爆头，5 发弹匣 + 5 发备弹，逐发装填，可机瞄 | Valve CS2 `weapons.vdata` 泄露配置（commit `10f3693c`） | SG553 |
 | **双发短喷 / Shorty** | 副武器 / Pistols | $300 | 半自动，2 发弹匣 + 6 发备弹，15 颗弹丸/发，3 发/秒，逐发装填 | VALORANT Shorty（valorant-api.com） | SAWED-OFF |
 | **MINIGUN** | 主武器 / Heavy | $6000 | 全自动，CycleTime 0.05（约 1200 发/分），37 伤害，4.0× 爆头，护甲系数 1.45，200 发弹链 + 200 发备弹，圆形散布、极低后坐，移速 140 | 参考 CSOL 终结者 M134，其余按 CSSO 现役重机枪（M249 / Negev）基线补齐 | M249 |
-| **RPG-7** | 主武器 / Heavy | $5000 | 单发，1 发弹匣 + 3 发备弹，300 直击伤害（无爆头加成），护甲系数 2.0，不穿墙，CycleTime 3.29 s，移速 190，巨大后坐；**纯脚本近似，无爆炸 / 范围伤害** | 设计数据来自 COD MWII 2022 的 RPG-7（单发、1 发弹匣、解锁 32 级），其余按同系列作品与 CSSO AWP 基线占位补齐 | AWP |
+| **RPG-7** | 主武器 / Heavy | $3000 | 手雷类武器（基类 `weapon_hegrenade`）：发射真实的 **HE 手榴弹实体**，飞行 / 弹跳 / 引信到期爆炸并造成范围伤害；爆炸伤害 160、半径 350、投掷初速 2200、移速 190；每次购买 1 枚，投出后武器消耗 | 设计数据来自 COD MWII 2022 的 RPG-7（单发、1 发弹匣、解锁 32 级）；爆炸模型取 CSSO 原版 HE 手榴弹 | 第一人称 AWP；弹丸 / 第三人为 HE 手榴弹（`w_eq_hegrenade.mdl`）；手雷投掷动作与音效 |
 
 四把武器共用同一份 `weapon_manifest.txt`、`playerloadout.txt` 和三语本地化，已合并在一起，不会互相覆盖。
 
@@ -67,7 +67,7 @@ csso/custom/csso_m14/
 
 - **模型与音效均为占位**：CSSO 2.1 本体没有这四把武器的专用资源，分别复用 SG553、SAWED-OFF、M249、AWP 的模型 / 动作 / 枪声 / 特效；替换成真实模型时只需改对应 `weapon_*.txt` 里的 `viewmodel` / `playermodel` / `PaintableMaterials` 等字段。
 - **MINIGUN 的转管预热无法复现**：CSSO 2.1 的 `WeaponData` 没有预热 / 起转字段和对应动画状态，目前只能用「首发散布比 Negev 更松 + 连射膨胀更大」做近似。
-- **RPG-7 没有爆炸与范围伤害**：CSSO 2.1 的 `WeaponData` 没有火箭弹实体、弹丸速度、爆炸半径、溅射伤害和背喷字段（已核对 `server.dll` 全部键），RPG 目前是「单发直击超高伤害 + 长循环 + 巨大后坐 + 枪口烟雾」的纯脚本近似，本质是大号单发步枪。
+- **RPG-7 的发射机制**：基类为 `weapon_hegrenade`，开火发射真实 HE 手榴弹（有真爆炸与范围伤害），但引信固定（约 1.5 s，脚本无引信字段）、受重力下坠，且 HE 弹药池上限为 1，**每次购买只能投出 1 枚**，投出后武器消耗需重新购买。第一人称 AWP 占位模型没有拔栓 / 投掷动作，持枪时动作会静止。
 - 自定义武器依赖 CSSO 2.1 的 `custom/` 挂载机制与自定义 manifest 支持，原版 CS:S 不适用。
 - 本地化覆盖了 `csso_english / schinese / russian` 三个文件，升级 CSSO 本体后如果官方改了这些文件，需要重新合并令牌。
 
@@ -76,11 +76,12 @@ csso/custom/csso_m14/
 - M14：[SteamTracking/GameTracking-CS2](https://github.com/SteamTracking/GameTracking-CS2) `game/csgo/pak01_dir/scripts/weapons.vdata`（commit `10f3693c`，2026-09-23 快照）。
 - Shorty：[valorant-api.com/v1/weapons](https://valorant-api.com/v1/weapons)（2026-12-24 获取）及 VALORANT Wiki 储备弹药数据。
 - MINIGUN：CSOL「终结者 M134」公开资料（200 发、约 1.1 秒预热、无甲头 148 / 胸 37、满甲胸 27、圆形散布、后坐极小、机动性差），其余按 CSSO 2.1 重机枪基线。
-- RPG-7：Call of Duty Wiki「RPG-7」页 MWII（2022）条目（Launcher、单发、1 发火箭弹、解锁等级 32、代号 `la_rpapa7`）；MWII 未公开的伤害 / 换弹 / 移速 / 备弹参考同页 MW3 2011、MW 2019、CoD4、BO1 的公开数值与 CSSO 2.1 AWP 基线，逐项标注占位。
+- RPG-7：Call of Duty Wiki「RPG-7」页 MWII（2022）条目（Launcher、单发、1 发火箭弹、解锁等级 32、代号 `la_rpapa7`）；爆炸伤害 / 半径 / 护甲系数取 CSSO 2.1 原版 HE 手榴弹模型，投掷初速 / 移速 / 价格等标注为占位。
 
 本仓库只包含武器脚本、本地化文本、自绘 SVG 图标与文档；Counter-Strike、CSSO、VALORANT、CSOL 等名称与游戏素材版权归各自权利人所有，仅供学习与个人联机使用。
 
 ## 更新记录
 
+- 2026-12-24：RPG-7 改为发射**真实 HE 手榴弹**：`weapon_manifest.txt` 中 `weapon_rpg` 的基类由 `weapon_cs_base` 改为 `weapon_hegrenade`，`weapon_rpg.txt` 重写为手雷类脚本（`WeaponType "Grenade"`、`AMMO_TYPE_HEGRENADE`、`ThrowVelocity 2200`、`Damage 160`、`Range 350`、`ITEM_FLAG_EXHAUSTIBLE`，`playermodel` 改用 `w_eq_hegrenade.mdl`，音效改用原版手榴弹投掷 / 弹跳 / 爆炸），价格下调为 $3000；三语购买描述与 `数据来源与字段对照_RPG.md`、README 同步更新。现为单发消耗：每次购买 1 枚手榴弹。
 - 2026-12-24：新增第四把武器 **RPG-7**（Heavy，$5000）。设计数据来自 COD MWII 2022 的 RPG-7，纯脚本近似实现单发直击高伤害火箭筒；新增 `weapon_rpg.txt`、`rpg.svg`、三语令牌 `CStrike_WPNHUD_RPG` / `CStrike_BuyMenu_Description_RPG`，注册进 manifest / playerloadout，本机 `cfg/loadout.txt` 把双方 Heavy 的 `m249` 换成 `rpg`；数据来源与占位说明见 `数据来源与字段对照_RPG.md`。
 - 2026-12-24：重画 M14 与双发短喷的 HUD 图标（`m14.svg`、`shorty.svg`），改为更接近原枪的实心剪影：M14 补齐枪托底板、前倾弹匣、护圈 + 扳机、导气管、可调照门、带耳准星、开槽消焰器与前后背带环；双发短喷重画为上下双管 + 顶部瞄准肋条 + 准星珠 + 枪管箍 + 木制前护木 + 后倾握把 + 外露击锤。MINIGUN 图标未改动。
