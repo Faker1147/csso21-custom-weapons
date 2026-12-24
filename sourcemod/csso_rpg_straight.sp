@@ -15,8 +15,10 @@
  *      launcher's own throw has spawn-finished, the HE grenade is removed and
  *      the rocket is spawned at the player's eyes.
  *   3. The rocket flies along the view direction at sm_rpg_straight_speed
- *      (2500 u/s default), no gravity and no bounce, and self-detonates after
- *      sm_rpg_straight_fuse seconds (8 s default).
+ *      (2500 u/s default), no gravity and no bounce. It has no timed
+ *      self-detonation: sm_rpg_straight_fuse defaults to 0 (off), so the
+ *      rocket only explodes when it hits a wall, an obstacle or a player.
+ *      Setting sm_rpg_straight_fuse to a positive number arms a timer.
  *   4. Each frame the rocket's path is swept with a trace to the next
  *      position. On the first solid hit (world / player / solid prop) it
  *      detonates at the impact point. The explosion is an env_explosion with
