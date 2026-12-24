@@ -57,7 +57,7 @@
   这样飞出去的弹丸与第三人称手里拿的都是真实手榴弹（`w_eq_hegrenade.mdl`）。
 - **无尾焰背喷 / 无火箭拖尾**：脚本层没有对应挂点与特效字段。
 
-## SourceMod 插件：独立火箭弹（csso_rpg_straight 2.0.1）
+## SourceMod 插件：独立火箭弹（csso_rpg_straight 2.0.2）
 
 脚本层改不了手榴弹的物理（重力、弹跳、引信），而且 RPG 的伤害 / 半径本来跟着手雷的 `WeaponData` 走。
 所以另配了一个 SourceMod 插件：RPG-7 开火时**不发射手榴弹**，改由插件生成一枚独立的火箭弹实体。
@@ -81,7 +81,8 @@
    也不在世界固体笔刷内；仍无处可站（贴墙）时退回最后一个可用点。避免火箭出生在玩家体内、第一步就炸自己。
 4. 每帧沿视线方向直线步进 `sm_rpg_straight_speed × tick间隔`（默认 2500 单位/秒），无重力、无反弹。
 5. 每帧对这一步的线段做射线扫描：碰到世界 / 活玩家即在该点引爆；`sm_rpg_straight_impact 0`
-   则直接穿过。超过 `sm_rpg_straight_fuse`（默认 8 秒）未命中则自爆。
+   则直接穿过。**不做定时自爆**（`sm_rpg_straight_fuse` 默认 0 = 关闭），火箭弹一直飞，只有撞到
+   墙 / 障碍 / 玩家才爆炸；把 `sm_rpg_straight_fuse` 设成正数才会启用超时自爆。
 6. 爆炸 = 独立的 `env_explosion`，`m_iMagnitude = sm_rpg_straight_damage`（300）、
    `m_iRadiusOverride = sm_rpg_straight_radius`（1024），**不再读手雷的 WeaponData**。
 7. 开火后消耗发射筒（`RemovePlayerItem` + `RemoveEntity`），一发消耗一把，需重新购买。
@@ -95,11 +96,18 @@
   → 改为独立的 `hitPos`，函数内部先拷贝再写回，并同时把槽位/投掷者传给过滤函数。
 - 发射点改为 `FindClearLaunchPoint` 自动前移：起点从玩家碰撞盒内移到盒外，同时保证不在固体笔刷里。
 
+2.0.2 取消定时自爆：
+
+- `sm_rpg_straight_fuse` 默认 `8.0` → `0.0`，且 **0 = 关闭计时自爆**（此前 0 会被当成 1.5 秒兜底值）。
+  火箭弹只在撞到墙 / 障碍 / 玩家时爆炸，不会在发射后几秒内凭空自爆；把该 ConVar 设成正数才启用超时自爆。
+- 保留 120 秒无命中安全清理：只会**静默移除**飞了极久仍未撞到任何东西的火箭实体（例如穿出地图缝隙），
+  不爆炸、不造成伤害，避免占满 64 个在飞槽位。
+
 | ConVar | 默认值 | 说明 |
 | --- | --- | --- |
 | `sm_rpg_straight_enabled` | `1` | 总开关，0 = 完全恢复原版 HE 手榴弹 |
 | `sm_rpg_straight_speed` | `2500.0` | 直线飞行速度（单位/秒） |
-| `sm_rpg_straight_fuse` | `8.0` | 未命中自爆时间（秒），0 = 1.5 秒 |
+| `sm_rpg_straight_fuse` | `0.0` | 计时自爆秒数，**0 = 关闭**（只在撞墙 / 障碍 / 玩家时爆炸）；设成正数才超时自爆 |
 | `sm_rpg_straight_radius` | `1024.0` | 爆炸半径（单位，约 26 m，独立于手雷） |
 | `sm_rpg_straight_damage` | `300.0` | 爆炸中心伤害（独立于手雷） |
 | `sm_rpg_straight_impact` | `1` | 1 = 首次碰撞即引爆，0 = 穿过障碍 |
