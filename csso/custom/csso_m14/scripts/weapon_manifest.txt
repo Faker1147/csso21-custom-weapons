@@ -1,0 +1,102 @@
+// Default weapon manifest file for Counter-Strike: Source Offensive.
+// It is used to register all usable weapons.
+//
+// DO NOT MODIFY THIS FILE!
+// Instead, copy it to weapon_manifest_server.txt and modify that file. If no custom weapon_manifest_server.txt file is found,
+// this file will be used as the default. This is crucial for the game to tell players if the server is using
+// custom configuration or not!
+//
+// NOTE: custom weapon scripts are only passed to clients if you have a custom weapon manifest file!
+// Which means that if you want to do any weapon script changes, you must copy this file to weapon_manifest_server.txt
+// regardless of whether you want a different list of weapons or not.
+
+"weapon_manifest"
+{
+	// base classname			// weapon classname
+	"weapon_cs_base"			"weapon_ak47"
+	"weapon_cs_base"			"weapon_aug"
+	"weapon_cs_base"			"weapon_awp"
+	"weapon_cs_base"			"weapon_bizon"
+	"weapon_c4"					"weapon_c4"
+	"weapon_cs_base"			"weapon_cz75a"
+	"weapon_cs_base"			"weapon_deagle"
+	"weapon_decoy"				"weapon_decoy"
+	"weapon_elite"				"weapon_elite"
+	"weapon_cs_base"			"weapon_famas"
+	"weapon_cs_base"			"weapon_fiveseven"
+	"weapon_flashbang"			"weapon_flashbang"
+	"weapon_cs_base"			"weapon_g3sg1"
+	"weapon_cs_base"			"weapon_galilar"
+	"weapon_cs_base"			"weapon_glock18"
+	"weapon_healthshot"			"weapon_healthshot"
+	"weapon_hegrenade"			"weapon_hegrenade"
+	"weapon_cs_base"			"weapon_hkp2000"
+	"weapon_incendiarygrenade"	"weapon_incendiarygrenade"
+	"weapon_knife"				"weapon_knife"
+	"weapon_knife"				"weapon_knife_bayonet"
+	"weapon_knife"				"weapon_knife_bowie"
+	"weapon_knife"				"weapon_knife_butterfly"
+	"weapon_knife"				"weapon_knife_classic"
+	"weapon_knife"				"weapon_knife_falchion"
+	"weapon_knife"				"weapon_knife_flip"
+	"weapon_knife"				"weapon_knife_gut"
+	"weapon_knife"				"weapon_knife_huntsman"
+	"weapon_knife"				"weapon_knife_karambit"
+	"weapon_knife"				"weapon_knife_kukri"
+	"weapon_knife"				"weapon_knife_m9_bayonet"
+	"weapon_knife"				"weapon_knife_navaja"
+	"weapon_knife"				"weapon_knife_nomad"
+	"weapon_knife"				"weapon_knife_paracord"
+	"weapon_knife"				"weapon_knife_shadow_daggers"
+	"weapon_knife"				"weapon_knife_skeleton"
+	"weapon_knife"				"weapon_knife_stiletto"
+	"weapon_knife"				"weapon_knife_survival"
+	"weapon_knife"				"weapon_knife_t"
+	"weapon_knife"				"weapon_knife_talon"
+	"weapon_knife"				"weapon_knife_ursus"
+	"weapon_cs_base"			"weapon_m249"
+	"weapon_cs_base"			"weapon_m4a1_silencer"
+	"weapon_cs_base"			"weapon_m4a4"
+	"weapon_cs_base"			"weapon_m14"
+	"weapon_cs_base"			"weapon_mac10"
+	"weapon_cs_base"			"weapon_mag7"
+	"weapon_cs_base"			"weapon_minigun"
+	"weapon_molotov"			"weapon_molotov"
+	"weapon_cs_base"			"weapon_mp5sd"
+	"weapon_cs_base"			"weapon_mp7"
+	"weapon_cs_base"			"weapon_mp9"
+	"weapon_cs_base"			"weapon_negev"
+	"weapon_cs_base"			"weapon_nova"
+	"weapon_cs_base"			"weapon_p250"
+	"weapon_cs_base"			"weapon_p90"
+	"weapon_revolver"			"weapon_revolver"
+	"weapon_cs_base"			"weapon_sawedoff"
+	"weapon_cs_base"			"weapon_scar20"
+	"weapon_cs_base"			"weapon_shorty"
+	"weapon_cs_base"			"weapon_sg553"
+	"weapon_smokegrenade"		"weapon_smokegrenade"
+	"weapon_snowball"			"weapon_snowball"
+	"weapon_cs_base"			"weapon_ssg08"
+	"weapon_taser"				"weapon_taser"
+	"weapon_cs_base"			"weapon_tec9"
+	"weapon_cs_base"			"weapon_ump45"
+	"weapon_cs_base"			"weapon_usp_silencer"
+	"weapon_cs_base"			"weapon_xm1014"
+
+	// legacy entity names
+	"weapon_galilar"			"weapon_galil"
+	"weapon_glock18"			"weapon_glock"
+	"weapon_m4a1_silencer"		"weapon_m4a1"
+	"weapon_mp5sd"				"weapon_mp5navy"
+	"weapon_mp9"				"weapon_tmp"
+	"weapon_nova"				"weapon_m3"
+	"weapon_p250"				"weapon_p228"
+	"weapon_scar20"				"weapon_sg550"
+	"weapon_sg553"				"weapon_sg552"
+	"weapon_ssg08"				"weapon_scout"
+	"weapon_usp_silencer"		"weapon_usp"
+	
+	// CUSTOM WEAPONS EXAMPLE:
+	//"weapon_cs_base"			"weapon_ak74"
+	//"weapon_smokegrenade"		"weapon_gasgrenade"
+}

@@ -1,0 +1,135 @@
+// Shorty ("double-shot shorty") -- custom secondary shotgun for CSSO 2.1
+//
+// Weapon data translated from VALORANT's Shorty (Sidearm):
+//   valorant-api.com/v1/weapons -> Shorty weaponStats, retrieved 2026-12-24
+//   plus the current Shorty wiki values for reserve ammo (6 = 3 magazines).
+//
+// VALORANT -> CSSO notes:
+//   * 11 body damage per pellet x 15 pellets; headshot x2.0; range bands:
+//       0-7 m: 11 | 7-15 m: 6 | 15-50 m: 3
+//     Source's exponential falloff (rangeModifier^(distance/500)) with
+//     RangeModifier 0.333333 reproduces 11 -> ~6 at 7 m -> ~3 at 15 m.
+//   * fireRate 3 rounds/sec -> CycleTime 0.333333; SemiAutomatic -> FullAuto 0.
+//   * runSpeedMultiplier 0.8 x 250 units/s = MaxPlayerSpeed 200.
+//   * firstBulletAccuracy 4 degrees -> Spread 4 deg = 0.069813 rad.
+//   * cost 300 and magazineSize 2 / reserve 6 map directly.
+//
+// VALORANT's Shorty has no weapon model/animations usable by Source. CSSO's
+// stock SAWED-OFF short shotgun is used as a visual/animation placeholder.
+// Fields that VALORANT does not expose (recoil, dynamic inaccuracy states,
+// flinch, kill award, sound/effects) use CSSO's stock shotgun/sidearm baseline.
+
+WeaponData
+{
+	// 0.8 run-speed multiplier (5.4 m/s in VALORANT) -> 200 Source units/s.
+	"MaxPlayerSpeed"					"200"
+	// EEquippableCategory::Sidearm, fireMode SemiAutomatic.
+	"WeaponType"						"Shotgun"
+	"FullAuto"							"0"
+	"WeaponPrice"						"150"
+	// VALORANT API does not expose a per-weapon kill award; CSSO sidearm baseline.
+	"KillAward"							"300"
+	"AvailableInGunGameRandom"			"1"
+	// VALORANT has no exposed armor-ratio field for Shorty; neutral 1.0.
+	"WeaponArmorRatio"					"1.0"
+	"CrosshairMinDistance"				"9"
+	"CrosshairDeltaDistance"			"4"
+	"Team"								"ANY"
+
+	// Placeholder visual/audio assets: CSSO SAWED-OFF short shotgun.
+	"PlayerAnimationExtension"			"xm1014"
+	"MuzzleFlashEffect1stPerson"		"weapon_muzzle_flash_autoshotgun"
+	"MuzzleFlashEffect3rdPerson"		"weapon_muzzle_flash_autoshotgun"
+	"TracerEffect"						"weapon_tracers_shot"
+	"TracerFrequency"					"1"
+	"EjectBrassEffect"					"weapon_shell_casing_shotgun"
+	"HeatEffect"						"weapon_muzzle_smoke"
+	"HeatPerShot"						"1.5"
+	"ReloadsSingly"						"1"
+	"AddonScale"						"0.9"
+
+	// Weapon characteristics:
+	// wallPenetration = Low -> CSSO Penetration 1.0.
+	"Penetration"						"1.0"
+	// bodyDamage 11 per pellet; shotgunPelletCount 15.
+	"Damage"							"11"
+	// Last VALORANT damage band ends at 50 m: 50 * 39.37 = 1968.5 Source units.
+	"Range"								"1968.5"
+	// Approximates 11 -> 6 at 7 m -> 3 at 15 m using Source exponential falloff.
+	"RangeModifier"						"0.333333"
+	"Bullets"							"15"
+	// fireRate = 3 rounds/sec -> 1 / 3 seconds between shots.
+	"CycleTime"							"0.333333"
+	"TimeToIdle"						"2.0"
+	"IdleInterval"						"20.0"
+
+	// firstBulletAccuracy 4 degrees = 0.06981317 radians.
+	"Spread"							"0.069813"
+	// Dynamic inaccuracy states are not in the VALORANT weapon API.
+	// These values use CSSO's stock short-shotgun baseline.
+	"InaccuracyCrouch"					"0.005250"
+	"InaccuracyStand"					"0.007000"
+	"InaccuracyJump"					"0.057700"
+	"InaccuracyJumpInitial"				"0.050120"
+	"InaccuracyLand"					"0.000108"
+	"InaccuracyLadder"					"0.036000"
+	"InaccuracyFire"					"0.009720"
+	"InaccuracyMove"					"0.016800"
+	"RecoilAngle"						"0.000000"
+	"RecoilAngleVariance"				"20.00000"
+	"RecoilMagnitude"					"143.0000"
+	"RecoilMagnitudeVariance"			"22.00000"
+	"RecoilSeed"						"300"
+
+	"RecoveryTimeCrouch"				"0.328941"
+	"RecoveryTimeStand"					"0.460517"
+	"RecoveryTransitionStartBullet"		"2"
+	"RecoveryTransitionEndBullet"		"5"
+
+	// headDamage / bodyDamage = 22 / 11 = 2.0.
+	// (VALORANT leg multiplier 0.85 has no WeaponData key in CSSO 2.1.)
+	"HeadshotMultiplier"				"2.0"
+	"FlinchVelocityModifierLarge"		"0.4"
+	"FlinchVelocityModifierSmall"		"0.45"
+
+	// Magazine 2, reserve 6 (3 magazines). As with CSSO shotgun scripts,
+	// reserve is counted in rounds, so MagazinesMax is omitted.
+	"ReserveAmmoMax"					"6"
+
+	// Weapon data is loaded by both the Game and Client DLLs.
+	"printname"							"#CStrike_WPNHUD_Shorty"
+	"viewmodel"							"models/weapons/v_shot_sawedoff.mdl"
+	"playermodel"						"models/weapons/w_shot_sawedoff.mdl"
+	"nametagmodel"						"models/weapons/shared/nametag.mdl"
+	"stattrakmodel"						"models/weapons/shared/stattrak.mdl"
+	"anim_prefix"						"anim"
+	// Secondary sidearm slot (bucket 1), matching VALORANT Shorty's Sidearm role.
+	"bucket"							"1"
+	"bucket_position"					"0"
+	"clip_size"							"2"
+	"primary_ammo"						"BULLET_PLAYER_BUCKSHOT"
+	"secondary_ammo"					"None"
+	"weight"							"10"
+	"item_flags"						"0"
+
+	// Placeholder sound events: CSSO SAWED-OFF.
+	SoundData
+	{
+		"empty"							"Default.ClipEmpty_Rifle"
+		"single_shot"					"Weapon_SawedOff.Single"
+		"nearly_empty"					"Default.NearlyEmpty"
+	}
+
+	// Placeholder SAWED-OFF paintable material for skins.
+	PaintableMaterials
+	{
+		"material0"
+		{
+			"materialpath"				"materials/models/weapons/v_models/shot_sawedoff/shot_sawedoff.vmt"
+			"basetexturesize"			"2048"
+			"phongexponenttexturesize"	"256"
+			"weaponlength"				"26.4865"
+			"uvscale"					"0.445"
+		}
+	}
+}

@@ -1,0 +1,5 @@
+# engine-generated caches and OS junk
+csso/custom/*/sound/sound.cache
+*.bak
+desktop.ini
+Thumbs.db

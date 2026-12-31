@@ -1,0 +1,145 @@
+// MINIGUN -- custom heavy rotary machine gun for Counter-Strike: Source Offensive 2.1
+//
+// Design reference: Counter-Strike Online's "Terminator M134" (终结者 M134), the
+// iconic hand-held six-barrel minigun. Published CSOL figures used here:
+//   * 200-round belt (装弹量 200 发)
+//   * 37 body damage unarmored, 148 on headshot (4.0x), 27 vs full armor
+//     (armor retains ~73% -> WeaponArmorRatio 1.45)
+//   * very high rate of fire (minigun class, ~1200 RPM -> CycleTime 0.05), full auto
+//   * wide circular spray, very low recoil, poor mobility
+//   * ~1.1 s barrel spin-up before firing: CSSO 2.1's WeaponData has no spin-up /
+//     preheat key, so it cannot be reproduced faithfully. The gun only starts
+//     with a slightly looser base cone and opens up quickly as the burst goes on
+//     (see accuracy block).
+//
+// CSOL does not publish Source-convention numbers (armor ratio, exponential range
+// falloff, recoil seeds), so anything CSOL does not specify, or that CSSO needs in
+// Source units, follows CSSO 2.1's stock heavy machine guns (M249 / Negev) and is
+// marked as baseline below.
+//
+// No minigun model/sounds exist in CSSO 2.1. The stock M249 (belt-fed heavy MG)
+// view/world model, animations, muzzle flash, tracer, brass, smoke and gunfire
+// events are reused as visual/audio placeholders.
+
+WeaponData
+{
+	// Movement: heavier than both stock MGs (M249 195, Negev 150).
+	"MaxPlayerSpeed"					"140"
+	"AttackMoveSpeedFactor"				"0.5"
+	// Machine Gun taxonomy -> Heavy buy category, primary inventory slot.
+	"WeaponType"						"Machine Gun"
+	"FullAuto"							"1"
+	"Team"								"ANY"
+
+	// Price: top-tier heavy weapon above M249 ($5200). Kill award follows the
+	// stock CSSO machine gun reward ($300).
+	"WeaponPrice"						"6000"
+	"KillAward"							"300"
+	"AvailableInGunGameRandom"			"0"
+
+	// 37 body -> 27 vs full armor (~0.73 retained) -> armor ratio 1.45.
+	// Crosshair distances follow the stock MG baseline.
+	"WeaponArmorRatio"					"1.45"
+	"CrosshairMinDistance"				"6"
+	"CrosshairDeltaDistance"			"3"
+
+	// Placeholder visual/audio assets: CSSO M249 (belt-fed heavy MG).
+	"PlayerAnimationExtension"			"m249"
+	"MuzzleFlashEffect1stPerson"		"weapon_muzzle_flash_para_FP"
+	"MuzzleFlashEffect3rdPerson"		"weapon_muzzle_flash_para"
+	"TracerEffect"						"weapon_tracers_mach"
+	"TracerFrequency"					"1"
+	"EjectBrassEffect"					"weapon_shell_casing_rifle"
+	"HeatEffect"						"weapon_muzzle_smoke"
+	"HeatPerShot"						"0.45"
+	"AddonScale"						"0.9"
+	"AddonLocation"						"primary_mg"
+
+	// Weapon characteristics:
+	// CSOL: 37 body / 148 head (x4.0). Penetration, range and falloff use the
+	// stock Source machine gun baseline (M249/Negev: 2.0 / 8192 / 0.97).
+	"Penetration"						"2.0"
+	"Damage"							"37"
+	"Range"								"8192.0"
+	"RangeModifier"						"0.97"
+	"Bullets"							"1"
+	// ~1200 RPM = 20 rounds/sec -> 0.05 s between shots.
+	"CycleTime"							"0.05"
+	"TimeToIdle"						"2.0"
+	"IdleInterval"						"20.0"
+
+	// Accuracy: wide circular spray, very low recoil.
+	// Standing/crouch values are tuned slightly looser than Negev
+	// (0.0076 / 0.0102); InaccuracyFire is raised so a sustained burst opens into
+	// a wide cone quickly. Jump/land/ladder/move use the stock MG baseline.
+	"Spread"							"0.002000"
+	"InaccuracyCrouch"					"0.011000"
+	"InaccuracyStand"					"0.015000"
+	"InaccuracyJump"					"0.292230"
+	"InaccuracyJumpInitial"				"0.120000"
+	"InaccuracyLand"					"0.000409"
+	"InaccuracyLadder"					"0.140000"
+	"InaccuracyFire"					"0.020000"
+	"InaccuracyMove"					"0.160000"
+	// CSOL: circular spray pattern with negligible recoil. A 180-degree angle
+	// variance and a small magnitude approximate the round pattern; the seed is
+	// the real-world M134 designation.
+	"RecoilAngle"						"0.000000"
+	"RecoilAngleVariance"				"180.00000"
+	"RecoilMagnitude"					"10.00000"
+	"RecoilMagnitudeVariance"			"4.000000"
+	"RecoilSeed"						"134"
+
+	// Slow settle after a long burst (stock MG baseline, slightly longer).
+	"RecoveryTimeCrouch"				"0.400000"
+	"RecoveryTimeStand"					"0.550000"
+	"RecoveryTransitionStartBullet"		"8"
+	"RecoveryTransitionEndBullet"		"14"
+
+	// CSOL head multiplier 148 / 37 = 4.0.
+	"HeadshotMultiplier"				"4.0"
+	"FlinchVelocityModifierLarge"		"0.4"
+	"FlinchVelocityModifierSmall"		"0.55"
+
+	// 200-round belt, 200 rounds in reserve. Reserve is counted in rounds, so
+	// MagazinesMax is omitted (same convention as the M14 / shotgun scripts).
+	"ReserveAmmoMax"					"200"
+
+	// Weapon data is loaded by both the Game and Client DLLs.
+	"printname"							"#CStrike_WPNHUD_Minigun"
+	"viewmodel"							"models/weapons/v_mach_m249.mdl"
+	"playermodel"						"models/weapons/w_mach_m249.mdl"
+	"MagazineModel"						"models/weapons/w_mach_m249_mag.mdl"
+	"nametagmodel"						"models/weapons/shared/nametag.mdl"
+	"stattrakmodel"						"models/weapons/shared/stattrak.mdl"
+	"anim_prefix"						"anim"
+	// Primary inventory slot (bucket 0), Heavy category.
+	"bucket"							"0"
+	"bucket_position"					"0"
+	"clip_size"							"200"
+	"primary_ammo"						"BULLET_PLAYER_556MM_BOX"
+	"secondary_ammo"					"None"
+	"weight"							"35"
+	"item_flags"						"0"
+
+	// Placeholder gunfire: CSSO M249.
+	SoundData
+	{
+		"empty"							"Default.ClipEmpty_Rifle"
+		"single_shot"					"Weapon_M249.Single"
+		"nearly_empty"					"Default.NearlyEmpty"
+	}
+
+	// Placeholder M249 paintable material for skins.
+	PaintableMaterials
+	{
+		"material0"
+		{
+			"materialpath"				"materials/models/weapons/v_models/mach_m249/mach_m249.vmt"
+			"basetexturesize"			"2048"
+			"phongexponenttexturesize"	"512"
+			"weaponlength"				"47.7332"
+			"uvscale"					"1.151"
+		}
+	}
+}
